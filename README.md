@@ -4,6 +4,10 @@ A guided infrastructure-as-code lab for deploying Evershop on AWS. Primary regio
 
 > **Scope:** This repository is a starter scaffold and runbook, not a claim that all infrastructure is already implemented or production-certified. Terraform currently provisions the Day 1 VPC foundation. Remaining workstreams are implementation guides. A one-day sprint can produce a demonstrable MVP, but production-grade validation of all six tasks is not guaranteed.
 
+## Full execution guide
+
+**Start here:** [Complete execution playbook](docs/COMPLETE-EXECUTION-PLAYBOOK.md). It contains the ordered PowerShell/AWS Console/CLI workflows, configuration decisions, verification steps, acceptance criteria and cleanup guidance for all six tasks.
+
 ## Workstreams
 1. Secure private Multi-AZ RDS MySQL, IAM DB authentication, TLS, Secrets Manager admin credential rotation and PITR validation.
 2. Immutable Evershop container, ECR, ECS on EC2, ALB, SSM config, CodePipeline/CodeBuild and blue/green deployment.
