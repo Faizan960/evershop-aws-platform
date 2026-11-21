@@ -2,7 +2,7 @@
 
 A guided infrastructure-as-code lab for deploying Evershop on AWS. Primary region: `ap-south-1` (Mumbai). CloudFront ACM certificates and Lambda@Edge functions use `us-east-1` where required.
 
-> **Scope:** This repository is a starter scaffold and runbook, not a claim that all infrastructure is already implemented or production-certified. The Terraform currently provisions the Day 1 VPC foundation. The remaining workstreams are documented implementation guides. A one-day sprint can produce a demonstrable MVP, but production-grade validation of all six tasks is not guaranteed.
+> **Scope:** This repository is a starter scaffold and runbook, not a claim that all infrastructure is already implemented or production-certified. Terraform currently provisions the Day 1 VPC foundation. Remaining workstreams are implementation guides. A one-day sprint can produce a demonstrable MVP, but production-grade validation of all six tasks is not guaranteed.
 
 ## Workstreams
 1. Secure private Multi-AZ RDS MySQL, IAM DB authentication, TLS, Secrets Manager admin credential rotation and PITR validation.
@@ -26,7 +26,7 @@ git --version
 docker version
 ```
 
-Read `docs/SAFETY-AND-COST.md`, then complete `tasks/00-prerequisites.md` through `tasks/06-route53-cloudfront-waf-edge.md` in order. Record evidence in `tests/ACCEPTANCE-CHECKLIST.md`.
+Read `docs/SAFETY-AND-COST.md`, then complete tasks 00 through 06 in order. Record evidence in `tests/ACCEPTANCE-CHECKLIST.md`.
 
 ## Terraform Day 1
 From `infrastructure/terraform`:
