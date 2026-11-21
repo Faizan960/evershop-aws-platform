@@ -1,0 +1,23 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+terraform.tfvars
+*.auto.tfvars
+backend.hcl
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials
+.aws/
+# Build
+node_modules/
+dist/
+build/
+coverage/
+.DS_Store
+Thumbs.db
