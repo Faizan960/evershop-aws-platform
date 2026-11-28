@@ -1,29 +1,32 @@
-# Deployment & Acceptance Test Evidence (2026-11-28)
+# Live AWS Audit & Acceptance Evidence (2026-11-28)
 
-## 1. Financial & Cost Verification
-- `aws ce get-cost-and-usage` (2026-11-01 to 2026-11-29): `UnblendedCost: 0 USD`, `AmortizedCost: 0 USD`, `NetUnblendedCost: 0 USD`.
-- `aws codestar-connections list-connections`: `Connections: []` (awaiting Console OAuth).
+## 1. Terraform State & Validation
+- `terraform -chdir="infrastructure/terraform" state list`: **108** entries.
+- `terraform -chdir="infrastructure/terraform" validate`: **Success! The configuration is valid.**
 
-## 2. Task 1 — MySQL IAM Smoke Test
-- `evershop-aws-platform-rds-iam-smoke-test`: `StatusCode: 200`, `current_user: evershop_app@%`, `version: 8.4.13`, `ssl_cipher: TLS_AES_256_GCM_SHA384`, `grants: SELECT, INSERT, UPDATE, DELETE ON evershop.*`. Temporary resources destroyed.
+## 2. RDS & Secrets Manager (Live CLI Audit)
+- `evershop-mysql-lab`: `Engine: mysql 8.4.13`, `Class: db.t4g.micro`, `Status: available`, `MultiAZ: false`, `Public: false`, `Enc: true`, `IAM: true`.
+- `evershop-pg-lab`: `Engine: postgres 15.17`, `Class: db.t4g.micro`, `Status: available`, `MultiAZ: false`, `Public: false`, `Enc: true`, `IAM: false`.
+- Secret `rds!db-fa2ec776-463e-4af5-98dc-5fd82cafa975`: `RotationEnabled: true`, `LastRotatedDate: 2026-11-28T12:23:41+05:30`, `NextRotationDate: 2026-12-06T05:29:59+05:30`.
+- MySQL IAM smoke test (`evershop_app@%`): `TLS_AES_256_GCM_SHA384`, DML-only grants verified. Temporary smoke-test resources destroyed.
 
-## 3. Task 3 — S3 Presigned URLs, Lifecycle, Inventory & Binary WebP
-- Presigned GET (`aws s3 presign`): `HTTP 200` (`presign-payload`).
-- Lifecycle (`get-bucket-lifecycle-configuration`): `tiering-and-glacier` (`30d -> INTELLIGENT_TIERING`, `90d -> GLACIER`).
-- Inventory (`get-bucket-inventory-configuration`): `daily-inventory` (`Daily`, `CSV`, `Current`).
-- Binary WebP (`evershop-aws-platform-image-processor` Function URL): `WebP Status=200 ContentType=image/webp Bytes=132 Magic=RIFF...WEBP`.
-- Quarantine: `clean-test.txt` -> `scan-status=clean`; `infected-test.txt` -> `quarantine/infected-test.txt`.
+## 3. ECS, ECR & CI/CD (Live CLI Audit)
+- ECS Service `evershop-aws-platform-service`: `Status: ACTIVE`, `Desired: 1`, `Running: 0`, `Controller: ECS`, `Strategy: ROLLING`.
+- ECR `evershop-aws-platform-app`: `Mutability: IMMUTABLE`, `ScanOnPush: true`, `imageIds: []`.
+- CodeBuild: `["evershop-aws-platform-build"]`.
+- CodePipeline: `[]` | CodeConnections: `[]`.
 
-## 4. Task 4 — Controlled ASG Instance Termination & Replacement
-- Terminated: `i-013fbdb3228baf69f` (`c7i-flex.large`, `ap-south-1b`) at `2026-11-28T10:44:45Z`.
-- Replacement launched: `i-01a31a173f739436a` (`c7i-flex.large`, `ap-south-1b`) at `10:44:56Z` -> `InService` / `Healthy` at `10:47:01Z` (**125s** recovery).
-- Spot fallback verified in `ap-south-1`: `m7i-flex.large` (`$0.0466–$0.0489/hr`) & `c7i-flex.large` (`$0.0402–$0.0477/hr`).
+## 4. S3 & Image Processing (Live CLI Audit & Tests)
+- `evershop-aws-platform-product-images-861754177663`: PublicAccessBlock all `true`, Encryption `AES256`, Versioning `Enabled`, Lifecycle (`30d -> INTELLIGENT_TIERING`, `90d -> GLACIER`), Daily CSV Inventory.
+- Presigned GET (`aws s3 presign`): `HTTP 200`. *(Presigned PUT not tested.)*
+- Binary WebP (`evershop-aws-platform-image-processor`): `HTTP 200`, `ContentType: image/webp`, `132` bytes, `RIFF...WEBP`.
+- Malware scanner: pattern-based quarantine tested (`infected-test.txt` -> `quarantine/`); **no genuine ClamAV engine or `.cvd` signatures present**.
 
-## 5. Task 5 — Regional WAFv2 & CloudFront Metrics
-- `http://evershop-aws-platform-alb-821143649.ap-south-1.elb.amazonaws.com/` -> `HTTP 502` (expected: no container image in ECR yet).
-- `http://evershop-aws-platform-alb-821143649.ap-south-1.elb.amazonaws.com/?q=<script>alert(1)</script>` -> **`HTTP 403`** (blocked by Regional WAFv2 `AWSManagedRulesCommonRuleSet`).
-- `scripts/cloudfront-metrics.ps1 -DistributionId E23TTXI4T59SLF`: `CacheHitRate` queried cleanly (`Datapoints: []` until traffic accumulates over 5-min CloudWatch window).
+## 5. ASG & Resilience (Live CLI Audit & Tests)
+- ASG `evershop-aws-platform-ecs-asg`: `Min: 1, Max: 4, Desired: 1`, `OnDemandBaseCapacity: 1`, `OnDemandPercentageAboveBaseCapacity: 25`, `Overrides: [c7i-flex.large, m7i-flex.large]`, `LifecycleHook: warmup-and-db-migration (120s)`.
+- Live instance `i-01a31a173f739436a` (`c7i-flex.large`, `ap-south-1b`, `InService`, `Healthy`) replaced `i-013fbdb3228baf69f` in **125s**. *(AZ evacuation not tested.)*
 
-## 6. Task 6 — CloudFront OAC, HSTS & Signed URLs
-- CloudFront OAC `HTTP 200`, `Strict-Transport-Security: max-age=31536000; includeSubDomains`.
-- Direct S3 `HTTP 403`, Malicious `/.env` `HTTP 403`, Unsigned `/private/secret.txt` `HTTP 403`, Valid Signed URL `HTTP 200`, Expired Signed URL `HTTP 403`.
+## 6. WAFv2, Route 53, ACM & CloudFront (Live CLI Audit & Tests)
+- Regional WAFv2 `evershop-aws-platform-alb-waf`: rules `["aws-managed-common-owasp", "rate-limit-2000"]`. XSS payload blocked with `HTTP 403`; ALB root returned `HTTP 502` (no running ECS task).
+- Route 53 `HostedZones: []` | ACM `CertificateSummaryList: []`.
+- CloudFront `E23TTXI4T59SLF` (`d2jgr77l1nhmsi.cloudfront.net`): OAC `E26JWPSJCFG7S1`, Key Group `4b6d4de1-d88a-43a2-afe8-31fb2988aab6`, 2 CF Functions. Verified `200` OAC+HSTS, `403` direct S3, `403` `/.env`, `200` valid signed URL, `403` expired/unsigned. `CacheHitRate`: `Datapoints: []`.
