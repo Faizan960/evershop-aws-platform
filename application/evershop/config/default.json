@@ -1,0 +1,13 @@
+{
+  "system": {
+    "file_storage": "s3",
+    "extensions": [
+      {
+        "name": "s3_file_storage",
+        "resolve": "node_modules/@evershop/s3_file_storage",
+        "enabled": true,
+        "priority": 10
+      }
+    ]
+  }
+}

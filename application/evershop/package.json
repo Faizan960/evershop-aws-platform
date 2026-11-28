@@ -9,7 +9,8 @@
     "test": "node --test test/app.test.js"
   },
   "dependencies": {
-    "@evershop/evershop": "2.4.0"
+    "@evershop/evershop": "2.4.0",
+    "@evershop/s3_file_storage": "2.1.1"
   },
   "engines": {
     "node": ">=20.9.0"
