@@ -11,7 +11,7 @@ variable "pg_db_ssm_arn" { type = string }
 variable "pg_secret_arn" { type = string }
 variable "image_tag" {
   type    = string
-  default = "f9db24f"
+  default = "bdb8537"
 }
 variable "tags" {
   type    = map(string)
@@ -118,7 +118,10 @@ resource "aws_ecs_task_definition" "app" {
       { name = "DB_PORT", value = "5432" },
       { name = "DB_SSLMODE", value = "require" },
       { name = "NODE_ENV", value = "production" },
-      { name = "PORT", value = "3000" }
+      { name = "PORT", value = "3000" },
+      { name = "AWS_REGION", value = var.region },
+      { name = "AWS_BUCKET_NAME", value = "${var.project_name}-product-images-861754177663" },
+      { name = "IMAGE_ALLOWED_HOSTS", value = "d2jgr77l1nhmsi.cloudfront.net,${var.project_name}-product-images-861754177663.s3.${var.region}.amazonaws.com" }
     ]
     secrets = [
       { name = "DB_HOST", valueFrom = var.pg_host_ssm_arn },

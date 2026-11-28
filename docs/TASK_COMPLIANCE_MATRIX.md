@@ -20,8 +20,8 @@
 | Requirement | Status | Live Evidence |
 | :--- | :--- | :--- |
 | PostgreSQL 15 RDS (`evershop-pg-lab`) | **PASS** | `postgres 15.17`, `db.t4g.micro`, `available`, `Enc: true`, `rds.force_ssl=1` |
-| Official `@evershop/evershop` 2.4.0 Build & ECR Push (Immutable SHA) | **PASS** | CodeBuild `f9db24f` `SUCCEEDED`; ECR `IMMUTABLE` + `ScanOnPush: true` |
-| Live EverShop Storefront, Cart, Auth & Migrations | **PASS** | ECS `Desired: 1, Running: 1`; `tg-green` `healthy`; `GET /`, `/cart`, `/account/login` -> `HTTP 200` |
+| Official `@evershop/evershop` 2.4.0 Build & ECR Push (Immutable SHA) | **PASS** | CodeBuild `bdb8537` `SUCCEEDED`; ECR `IMMUTABLE` + `ScanOnPush: true` |
+| Live EverShop Storefront, Catalogue, Search, Checkout & Admin | **PASS** | `15` seeded products, `8/8` images loaded via CloudFront OAC, all storefront/admin routes `HTTP 200` |
 | Native ECS `BLUE_GREEN` Deployment | **PASS** | `Controller: ECS`, `Strategy: BLUE_GREEN`, Rule `100` shifted `tg-green: Weight 100` |
 | CodeDeploy Blue/Green | **UNSUPPORTED** | `SubscriptionRequiredException` on Free Account Plan |
 | CodePipeline Automated GitHub Trigger | **PENDING USER INPUT** | `list-connections: []` — awaiting Console OAuth ARN |

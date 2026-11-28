@@ -34,3 +34,10 @@
   - `X-Cache: Miss from cloudfront` (Req 1) -> `X-Cache: Hit from cloudfront` (Req 12), `Cache-Control: public, max-age=86400`, `Strict-Transport-Security: max-age=31536000; includeSubDomains`.
   - Direct S3 `HTTP 403`, `/.env` `HTTP 403`, Valid Signed URL `HTTP 200`, Expired/Unsigned `HTTP 403`.
   - `AWS/CloudFront` `Requests`: `Sum: 5.0` and `Sum: 12.0`. `CacheHitRate`: `Datapoints: []`.
+
+## 6. Storefront Repair, S3 Seeding & Browser Acceptance (2026-11-28)
+- **Root Cause Fixed:** PostgreSQL `evershop` was unseeded (`0` products/categories/collections/CMS pages) and `@evershop/s3_file_storage` generated direct private S3 URLs blocked by `BlockPublicAccess`.
+- **Resolution:** Built `bdb8537` (`@evershop/evershop` `2.4.0` + `@evershop/s3_file_storage` `2.1.1`), added `app_s3_images` IAM policy, ran `npx evershop seed --all` (uploaded 15 catalog images to private S3), and pointed seeded `product_image` URLs to CloudFront OAC (`d2jgr77l1nhmsi.cloudfront.net`).
+- **Playwright Edge Verification:**
+  - `before.png`: `0` images, blank main body (`© 2026 EverShop · Powered by EverShop`).
+  - `after.png`: `8/8` homepage product images loaded (`complete && naturalWidth > 0`), `0` non-favicon failed responses (`BAD_RESPONSES: 0`), `PDP`, `/accessories`, `/search?keyword=Thermos`, `/account/login`, `/checkout`, `/admin/login` all `HTTP 200`.

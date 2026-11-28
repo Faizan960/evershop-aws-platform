@@ -52,6 +52,26 @@ resource "aws_iam_role_policy_attachment" "app_rds_connect" {
   policy_arn = var.rds_connect_policy_arn
 }
 
+resource "aws_iam_role_policy" "app_s3_images" {
+  name = "${var.project_name}-app-s3-images"
+  role = aws_iam_role.ecs_app.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]
+        Resource = "arn:aws:s3:::${var.project_name}-product-images-861754177663/*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
+        Resource = "arn:aws:s3:::${var.project_name}-product-images-861754177663"
+      }
+    ]
+  })
+}
+
 # ── ECS EC2 instance role ─────────────────────────────────────────────────────
 resource "aws_iam_role" "ecs_instance" {
   name = "${var.project_name}-ecs-instance-role"

@@ -13,7 +13,7 @@ The official **`@evershop/evershop` v2.4.0** commerce platform is **live, health
 ### Readiness Layers
 | Layer | Status | Assessment |
 | :--- | :--- | :--- |
-| **Production Application Deployed** | **PASS** | `@evershop/evershop` v2.4.0 (`f9db24f`) running on ECS (`Desired: 1, Running: 1`), `tg-green` port `32781` `healthy`, `GET /`, `GET /cart`, `GET /account/login` all return `HTTP 200`. |
+| **Production Application Deployed** | **PASS** | `@evershop/evershop` v2.4.0 (`bdb8537`) with `@evershop/s3_file_storage` v2.1.1 running on ECS (`Desired: 1, Running: 1`), `tg-green` `healthy`, seeded demo store (`15` products, `1` category, `4` collections, `1` CMS page), `8/8` homepage product images loaded via CloudFront OAC, `GET /`, `/accessories`, `/search?keyword=Thermos`, `/account/login`, `/checkout`, `/admin/login` all return `HTTP 200`. |
 | **Native ECS Blue/Green** | **PASS** | `Controller: ECS`, `Strategy: BLUE_GREEN` (`bakeTimeInMinutes: 1`). ALB Listener Rule `100` shifted `tg-green` to `Weight 100` after health checks passed. |
 | **Functional Tests Passed** | **PASS (Supported Scope)** | MySQL IAM smoke test, EverShop PostgreSQL migrations & storefront, S3 Presigned GET & PUT, binary WebP, Regional WAFv2 XSS block, ASG termination & AZ evacuation, CloudFront OAC/HSTS/Signed URLs/Requests metrics all passed. |
 | **CI/CD Automated GitHub Trigger** | **PENDING USER INPUT** | CodeBuild manual S3-source builds succeeded (`c288db9`, `f9db24f`); CodePipeline awaits GitHub CodeConnections OAuth ARN (`Connections: []`). |
