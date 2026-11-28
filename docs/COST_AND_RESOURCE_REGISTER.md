@@ -12,7 +12,7 @@
 | **RDS PostgreSQL 15.17 (`db.t4g.micro`, 20 GiB gp3)** | `evershop-pg-lab` | ~\$14.71/mo (~\$12.41 + \$2.30) | New (Task 2) |
 | **Secrets Manager (2 RDS Secrets)** | `rds!db-...` (MySQL + PG) | \$0.80/mo (\$0.40 × 2) | Managed RDS secrets |
 | **Application Load Balancer** | `evershop-aws-platform-alb` | ~\$16.20/mo (\$0.0225/hr) + LCU | New (Task 2) |
-| **EC2 ASG (`1 × c7i-flex.large` On-Demand)** | `i-01a31a173f739436a` | ~\$56.21/mo (\$0.077/hr × 730h) | Free-Tier-eligible type; Spot fallback `m7i-flex.large` ~\$0.0466–\$0.0489/hr |
+| **EC2 ASG (`1 × c7i-flex.large` On-Demand)** | `i-08584d0b7a7d1baf5` | ~\$56.21/mo (\$0.077/hr × 730h) | Free-Tier-eligible type; Spot fallback `m7i-flex.large` ~\$0.0466–\$0.0489/hr |
 | **Regional WAFv2 WebACL (2 rules)** | `evershop-aws-platform-alb-waf` | \$7.00/mo (\$5 WebACL + \$1 × 2 rules) | New (Task 5) |
 | **S3, Lambda, CloudFront, ECR, CodeBuild, SSM, IAM** | Various (`108` state entries total) | <\$1.50/mo at lab volume | Within Always Free allowances at low volume |
 

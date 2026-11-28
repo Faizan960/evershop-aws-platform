@@ -3,10 +3,57 @@ variable "region" { type = string }
 variable "ecs_task_execution_role_arn" { type = string }
 variable "ecs_app_role_arn" { type = string }
 variable "blue_tg_arn" { type = string }
+variable "green_tg_arn" { type = string }
+variable "prod_listener_rule_arn" { type = string }
 variable "db_host_ssm_arn" { type = string }
+variable "pg_host_ssm_arn" { type = string }
+variable "pg_db_ssm_arn" { type = string }
+variable "pg_secret_arn" { type = string }
+variable "image_tag" {
+  type    = string
+  default = "f9db24f"
+}
 variable "tags" {
   type    = map(string)
   default = {}
+}
+
+resource "aws_iam_role" "ecs_lb_infra" {
+  name = "${var.project_name}-ecs-lb-infra-role"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Action    = "sts:AssumeRole"
+      Effect    = "Allow"
+      Principal = { Service = "ecs.amazonaws.com" }
+    }]
+  })
+  tags = var.tags
+}
+
+resource "aws_iam_role_policy_attachment" "ecs_lb_infra" {
+  role       = aws_iam_role.ecs_lb_infra.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonECSInfrastructureRolePolicyForLoadBalancers"
+}
+
+resource "aws_iam_role_policy" "ecs_exec_pg_secrets" {
+  name = "${var.project_name}-ecs-exec-pg-secrets"
+  role = "${var.project_name}-ecs-task-execution-role"
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["secretsmanager:GetSecretValue"]
+        Resource = [var.pg_secret_arn]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["ssm:GetParameters", "ssm:GetParameter"]
+        Resource = [var.db_host_ssm_arn, var.pg_host_ssm_arn, var.pg_db_ssm_arn]
+      }
+    ]
+  })
 }
 
 resource "aws_ecr_repository" "app" {
@@ -54,14 +101,14 @@ resource "aws_ecs_task_definition" "app" {
   family                   = "${var.project_name}-app"
   network_mode             = "bridge"
   requires_compatibilities = ["EC2"]
-  cpu                      = "256"
-  memory                   = "512"
+  cpu                      = "512"
+  memory                   = "1536"
   execution_role_arn       = var.ecs_task_execution_role_arn
   task_role_arn            = var.ecs_app_role_arn
 
   container_definitions = jsonencode([{
     name      = "evershop"
-    image     = "${aws_ecr_repository.app.repository_url}:init"
+    image     = "${aws_ecr_repository.app.repository_url}:${var.image_tag}"
     essential = true
     portMappings = [{
       containerPort = 3000
@@ -73,10 +120,12 @@ resource "aws_ecs_task_definition" "app" {
       { name = "NODE_ENV", value = "production" },
       { name = "PORT", value = "3000" }
     ]
-    secrets = [{
-      name      = "DB_HOST"
-      valueFrom = var.db_host_ssm_arn
-    }]
+    secrets = [
+      { name = "DB_HOST", valueFrom = var.pg_host_ssm_arn },
+      { name = "DB_NAME", valueFrom = var.pg_db_ssm_arn },
+      { name = "DB_USER", valueFrom = "${var.pg_secret_arn}:username::" },
+      { name = "DB_PASSWORD", valueFrom = "${var.pg_secret_arn}:password::" }
+    ]
     logConfiguration = {
       logDriver = "awslogs"
       options = {
@@ -100,16 +149,25 @@ resource "aws_ecs_service" "app" {
     type = "ECS"
   }
 
+  deployment_configuration {
+    strategy             = "BLUE_GREEN"
+    bake_time_in_minutes = "1"
+  }
+
   load_balancer {
     target_group_arn = var.blue_tg_arn
     container_name   = "evershop"
     container_port   = 3000
+
+    advanced_configuration {
+      alternate_target_group_arn = var.green_tg_arn
+      production_listener_rule   = var.prod_listener_rule_arn
+      role_arn                   = aws_iam_role.ecs_lb_infra.arn
+    }
   }
 
-  lifecycle {
-    ignore_changes = [task_definition, load_balancer]
-  }
-  tags = var.tags
+  depends_on = [aws_iam_role_policy_attachment.ecs_lb_infra]
+  tags       = var.tags
 }
 
 output "ecr_repository_url" { value = aws_ecr_repository.app.repository_url }

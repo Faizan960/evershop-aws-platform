@@ -26,7 +26,12 @@ module "ecr_ecs" {
   ecs_task_execution_role_arn = module.database_iam.ecs_task_execution_role_arn
   ecs_app_role_arn            = module.database_iam.ecs_app_role_arn
   blue_tg_arn                 = module.alb.blue_tg_arn
+  green_tg_arn                = module.alb.green_tg_arn
+  prod_listener_rule_arn      = module.alb.prod_listener_rule_arn
   db_host_ssm_arn             = module.database_iam.db_host_ssm_arn
+  pg_host_ssm_arn             = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/${var.project_name}/pg/host"
+  pg_db_ssm_arn               = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/${var.project_name}/pg/db"
+  pg_secret_arn               = module.postgres_rds.pg_secret_arn
   tags                        = { Project = var.project_name, ManagedBy = "Terraform" }
 }
 

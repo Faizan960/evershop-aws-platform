@@ -1,4 +1,4 @@
-# Task Compliance Matrix (Reconciled Against Live AWS State)
+# Task Compliance Matrix (Final Sprint State)
 
 ## Status Key
 - **PASS** — Implemented and supported by live evidence.
@@ -10,50 +10,50 @@
 ---
 
 ## Task 1 — Secure MySQL RDS
-| Requirement | Status | Live Evidence / Notes |
+| Requirement | Status | Live Evidence |
 | :--- | :--- | :--- |
 | Private RDS, encryption, TLS, IAM auth, 7-day rotation, PITR | **PASS** | `evershop-mysql-lab` (`8.4.13`, `available`), `LastRotatedDate: 2026-11-28T12:23:41+05:30` |
-| `evershop_app` (DML) & `evershop_migrator` (DDL+DML) + IAM smoke test | **PASS** | `evershop_app@%` verified over `TLS_AES_256_GCM_SHA384`; temp smoke-test destroyed |
+| `evershop_app` & `evershop_migrator` + live IAM smoke test | **PASS** | `evershop_app@%` verified over `TLS_AES_256_GCM_SHA384` |
 | Multi-AZ RDS | **UNSUPPORTED** | Free Account Plan restriction (`MultiAZ: false`) |
 
 ## Task 2 — Official EverShop + PostgreSQL + ECS + ALB + CI/CD
-| Requirement | Status | Live Evidence / Notes |
+| Requirement | Status | Live Evidence |
 | :--- | :--- | :--- |
-| PostgreSQL 15 RDS (`evershop-pg-lab`) | **PASS** | `postgres 15.17`, `db.t4g.micro`, `available`, `Enc: true`, `Public: false` |
-| ALB, Target Groups, ECR (immutable + scan), ECS Cluster, CodeBuild | **PASS** | ALB active, ECR `IMMUTABLE` + `ScanOnPush: true`, ECS cluster active, CodeBuild exists |
-| ECS Deployment Strategy | **PARTIAL** | Live service uses `Controller: ECS`, `Strategy: ROLLING` (**not** Blue/Green) |
+| PostgreSQL 15 RDS (`evershop-pg-lab`) | **PASS** | `postgres 15.17`, `db.t4g.micro`, `available`, `Enc: true`, `rds.force_ssl=1` |
+| Official `@evershop/evershop` 2.4.0 Build & ECR Push (Immutable SHA) | **PASS** | CodeBuild `f9db24f` `SUCCEEDED`; ECR `IMMUTABLE` + `ScanOnPush: true` |
+| Live EverShop Storefront, Cart, Auth & Migrations | **PASS** | ECS `Desired: 1, Running: 1`; `tg-green` `healthy`; `GET /`, `/cart`, `/account/login` -> `HTTP 200` |
+| Native ECS `BLUE_GREEN` Deployment | **PASS** | `Controller: ECS`, `Strategy: BLUE_GREEN`, Rule `100` shifted `tg-green: Weight 100` |
 | CodeDeploy Blue/Green | **UNSUPPORTED** | `SubscriptionRequiredException` on Free Account Plan |
-| CodePipeline + GitHub Source | **PENDING USER INPUT** | `list-pipelines: []`, `list-connections: []` — awaiting Console OAuth ARN |
-| Official EverShop Container & Storefront | **NOT IMPLEMENTED** | ECR `imageIds: []`, ECS `Running: 0`, ALB returns `HTTP 502` |
+| CodePipeline Automated GitHub Trigger | **PENDING USER INPUT** | `list-connections: []` — awaiting Console OAuth ARN |
 
 ## Task 3 — Advanced S3 Product Image Storage
-| Requirement | Status | Live Evidence / Notes |
+| Requirement | Status | Live Evidence |
 | :--- | :--- | :--- |
-| Private S3, BucketOwnerEnforced, AES256, Versioning, Lifecycle, Inventory | **PASS** | Verified via `s3api` (`30d->INTELLIGENT_TIERING`, `90d->GLACIER`, Daily CSV) |
-| Binary WebP Transformation (Regional Lambda) | **PASS** | `Pillow 12.2.0` returned `HTTP 200`, `image/webp`, `RIFF...WEBP` |
-| Pre-signed URLs | **PARTIAL** | Presigned GET verified (`HTTP 200`); presigned PUT **not** tested |
-| Malware Scanning (ClamAV) | **PARTIAL** | Pattern-based quarantine tested; **no genuine ClamAV engine or `.cvd` signatures** |
-| S3 Object Lambda | **UNSUPPORTED** | Unavailable for new customers; replaced by regional Lambda Function URL |
+| Private S3, BucketOwnerEnforced, AES256, Versioning, Lifecycle, Inventory | **PASS** | Verified via `s3api` |
+| Pre-signed Upload (PUT) & Download (GET) URLs | **PASS** | Presigned PUT `HTTP 200` (`AES256`) & Presigned GET `HTTP 200` |
+| Binary WebP Transformation (Regional Lambda) | **PASS** | `Pillow 12.2.0` -> `HTTP 200`, `image/webp`, `RIFF...WEBP` |
+| Malware Scanning (ClamAV) | **PARTIAL** | Pattern-based quarantine tested; genuine ClamAV engine + `.cvd` requires Container Image |
+| S3 Object Lambda | **UNSUPPORTED** | Replaced by regional Lambda Function URL |
 
 ## Task 4 — Mixed Auto Scaling & Resilience
-| Requirement | Status | Live Evidence / Notes |
+| Requirement | Status | Live Evidence |
 | :--- | :--- | :--- |
 | Mixed ASG (`c7i-flex.large` + `m7i-flex.large` Spot), IMDSv2, Lifecycle Hook, Scaling | **PASS** | Live ASG `InService` (`c7i-flex.large`), `120s` hook, CPU + ALB request policies |
-| Controlled Instance Termination & Replacement | **PASS** | `i-01a31a173f739436a` replaced `i-013fbdb3228baf69f` in `125s` |
-| AZ Evacuation Test | **NOT IMPLEMENTED** | Not executed; RDS is Single-AZ |
+| Controlled Instance Termination & Replacement | **PASS** | Replaced in `125s` |
+| Controlled AZ Evacuation (`ap-south-1b` -> `ap-south-1a`) | **PASS** | `i-08584d0b7a7d1baf5` (`ap-south-1a`) healthy & registered in ECS; 2-AZ restored |
 | AWS Fault Injection Service (FIS) | **UNSUPPORTED** | Unavailable on Free Account Plan |
 
 ## Task 5 — Route 53, ACM, WAF & HTTPS
-| Requirement | Status | Live Evidence / Notes |
+| Requirement | Status | Live Evidence |
 | :--- | :--- | :--- |
-| Regional WAFv2 on ALB + Maintenance S3 Site | **PASS** | `aws-managed-common-owasp` + `rate-limit-2000`; XSS blocked with `HTTP 403` |
+| Regional WAFv2 on ALB + Maintenance S3 Site | **PASS** | XSS blocked with `HTTP 403` |
 | CloudFront HTTPS + HSTS | **PASS** | `Strict-Transport-Security: max-age=31536000; includeSubDomains` |
 | Route 53 Hosted Zone, DNS Failover, ALB ACM Cert | **PENDING USER INPUT** | `HostedZones: []`, `CertificateSummaryList: []` — awaiting domain |
 | Cross-Region `us-east-1` CloudFront ACM / WAF | **UNSUPPORTED** | Excluded on Free Account Plan |
 
 ## Task 6 — CloudFront, OAC, Signed URLs & Edge Functions
-| Requirement | Status | Live Evidence / Notes |
+| Requirement | Status | Live Evidence |
 | :--- | :--- | :--- |
 | CloudFront OAC, Direct S3 Blocked, CF Functions, Signed URLs | **PASS** | `200` OAC, `403` direct S3, `403` `/.env`, `200` valid signed, `403` expired/unsigned |
-| Cache Hit-Ratio Measurement | **PARTIAL** | Metric queried; returned `Datapoints: []` (insufficient traffic) |
+| Cache Hit Behavior & CloudWatch Metrics | **PARTIAL** | `X-Cache: Hit from cloudfront` & `Requests` (`5`, `12`) verified; `CacheHitRate` `[]` |
 | Lambda@Edge | **UNSUPPORTED** | Unavailable on Free Account Plan |
