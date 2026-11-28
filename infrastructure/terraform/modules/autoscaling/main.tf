@@ -10,6 +10,13 @@ variable "tags" {
   default = {}
 }
 
+# EverShop minimum: 2 vCPU, 2 GB RAM.
+# t3.small (2 vCPU, 2 GiB) is the absolute minimum but leaves no headroom after
+# ECS agent (~150 MB) and OS (~300 MB) overhead. t3.medium (2 vCPU, 4 GiB) is
+# the recommended lab instance. t3.small kept as a Spot diversification override.
+# t3.micro (1 vCPU, 1 GiB) is REMOVED — does not meet EverShop requirements.
+# t3a.micro is REMOVED for the same reason.
+
 data "aws_ssm_parameter" "ecs_ami" {
   name = "/aws/service/ecs/optimized-ami/amazon-linux-2023/recommended/image_id"
 }
@@ -17,7 +24,7 @@ data "aws_ssm_parameter" "ecs_ami" {
 resource "aws_launch_template" "ecs" {
   name_prefix   = "${var.project_name}-ecs-"
   image_id      = data.aws_ssm_parameter.ecs_ami.value
-  instance_type = "t3.micro"
+  instance_type = "t3.medium" # 2 vCPU, 4 GiB — primary On-Demand type
 
   iam_instance_profile {
     arn = var.ecs_instance_profile_arn
@@ -34,6 +41,7 @@ resource "aws_launch_template" "ecs" {
   user_data = base64encode(<<-EOF
     #!/bin/bash
     echo "ECS_CLUSTER=${var.ecs_cluster_name}" >> /etc/ecs/ecs.config
+    echo "ECS_RESERVED_MEMORY=256" >> /etc/ecs/ecs.config
   EOF
   )
   tags = var.tags
@@ -59,8 +67,9 @@ resource "aws_autoscaling_group" "ecs" {
         launch_template_id = aws_launch_template.ecs.id
         version            = "$Latest"
       }
-      override { instance_type = "t3.micro" }
-      override { instance_type = "t3a.micro" }
+      # Both overrides are x86_64 and meet EverShop 2 vCPU / 2 GiB minimum
+      override { instance_type = "t3.medium" } # 2 vCPU, 4 GiB
+      override { instance_type = "t3.small" }  # 2 vCPU, 2 GiB — Spot fallback only
     }
   }
 

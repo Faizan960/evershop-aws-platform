@@ -47,9 +47,9 @@
 | **Missing CodePipeline** | `module.cicd` does not contain an `aws_codepipeline` resource — it has CodeBuild, CodeDeploy, and an artifacts bucket. A `aws_codepipeline` resource must be added to `modules/cicd/main.tf`; it also requires a GitHub CodeConnections authorization (USER INPUT REQUIRED). |
 | **Lambda invocation permission (Stage 3)** | `module.s3_images.aws_lambda_permission.s3_invoke_scanner` is correctly present in Stage 3 (confirmed in plan JSON). It is 1 of the 17 raw resources. No discrepancy. |
 
-### 1.4 Deduplicated unique resource inventory (original 62 + 4 bootstrap additions = **66 unique**)
+### 1.4 Deduplicated unique resource inventory (62 original + 4 bootstrap + 2 CodePipeline IAM = **68 unique**; 69 when `codestar_connection_arn` is set)
 
-**Stage 1 — `database_iam` (15, revised with bootstrap Lambda) — `plans/stage1-rev2.tfplan`**
+**Stage 1 — `database_iam` (15, revised with bootstrap Lambda) — `plans/stage1-rev4.tfplan`**
 1. `module.database_iam.aws_iam_role.ecs_task_execution`
 2. `module.database_iam.aws_iam_role.ecs_app`
 3. `module.database_iam.aws_iam_role.ecs_instance`
@@ -86,7 +86,9 @@
 32. `module.cicd.aws_iam_role_policy_attachment.codedeploy_ecs`
 33. `module.cicd.aws_codedeploy_app.ecs`
 34. `module.cicd.aws_codedeploy_deployment_group.ecs`
-⚠️ `module.cicd.aws_codepipeline.app` — **MISSING; requires GitHub CodeConnections (USER INPUT REQUIRED)**
+35. `module.cicd.aws_iam_role.codepipeline` *(added with CodePipeline)*
+36. `module.cicd.aws_iam_role_policy.codepipeline` *(added with CodePipeline)*
+⚠️ `module.cicd.aws_codepipeline.app` — **Implemented in `modules/cicd/main.tf` with `count = var.codestar_connection_arn != "" ? 1 : 0` (USER INPUT REQUIRED for OAuth ARN)**
 
 **Stage 3 — `s3_images` (17 unique, fresh plan required)**
 35–51 (all confirmed from plan JSON — see section 1.1)

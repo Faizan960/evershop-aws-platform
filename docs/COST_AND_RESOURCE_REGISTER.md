@@ -11,22 +11,26 @@
 | S3 Remote State bucket | `evershop-aws-platform-tfstate-…` | <\$0.10/mo |
 | **Existing subtotal** | | **~\$50.86/mo** |
 
-## Proposed New Resources (68 unique after bootstrap addition)
+## Proposed New Resources (68 unique in current full-stack plan)
 | Stage | Module(s) | Key Billable Items | Estimated Monthly Cost |
 |---|---|---|---|
-| **1 — IAM + SSM + Bootstrap** | `database_iam` | 3 IAM Roles, 4 Policy Attachments, 1 Instance Profile, 3 SSM Params, 1 IAM Policy, 1 IAM Role Policy, 1 Lambda (VPC, invoked once) | **\$0.00** (IAM/SSM Always Free; Lambda 1M reqs/mo Always Free) |
-| **2 — ALB + ECS + CI/CD** | `alb`, `ecr_ecs`, `cicd` | 1 ALB, 2 Target Groups, 1 Listener, ECR Repo+Policy, ECS Cluster+TaskDef+Service, CW Log Group, CodeBuild+CodeDeploy+CodePipeline, S3 Artifacts bucket | ~\$16.20/mo (ALB) + ~\$1.00/mo (CodePipeline) + ~\$0.50/mo (CW Logs at lab volume) = **~\$17.70/mo** |
-| **3 — S3 Images + Lambda** | `s3_images` | 2 S3 Buckets (images + quarantine), Versioning, Lifecycle, Inventory, Notifications, 2 Lambda Functions (Python 3.12), Function URL | <\$1.00/mo at lab volume |
-| **4 — Auto Scaling** | `autoscaling` | Launch Template, ASG (1 `t3.micro` On-Demand + Spot), 2 Scaling Policies | ~\$7.59/mo (`t3.micro` On-Demand \$0.0104/hr) → lower with Spot |
-| **5 — WAF + DNS** | `dns_waf` | Regional WAFv2 WebACL (2 managed/rate rules), WAF-ALB Association, S3 Maintenance Bucket + Website + Object | ~\$7.00/mo (\$5 WebACL + \$1/rule × 2) |
-| **6 — CloudFront** | `cloudfront` | CF Distribution, OAC, 2 CF Functions, Cache Policy, S3 Bucket Policy | ~\$0.00–\$1.00/mo at lab volume |
-| **New subtotal** | | | **~\$33.70–\$34.70/mo** |
+| **1 — IAM + SSM + Bootstrap** | `database_iam` (15) | 4 IAM Roles, 5 Policy Attachments, 1 Instance Profile, 3 SSM Params, 1 IAM Role Policy, 1 Lambda (VPC, invoked once) | **\$0.00** (IAM/SSM Always Free; Lambda 1M reqs/mo Always Free) |
+| **2 — ALB + ECS + CI/CD** | `alb` (4), `ecr_ecs` (6), `cicd` (11) | 1 ALB, 2 Target Groups, 1 Listener, ECR Repo+Policy, ECS Cluster+TaskDef+Service, CW Log Group, CodeBuild+CodeDeploy+CodePipeline IAM (Pipeline gated on `codestar_connection_arn`), S3 Artifacts bucket | ~\$16.20/mo (ALB) + ~\$0.50/mo (CW Logs at lab volume) + \$1.00/mo (when CodePipeline enabled) = **~\$16.70–\$17.70/mo** |
+| **3 — S3 Images + Lambda** | `s3_images` (17) | 2 S3 Buckets (images + quarantine), Versioning, Lifecycle, Inventory, Notifications, 2 Lambda Functions (Python 3.12), Function URL, S3 Invoke Permission | <\$1.00/mo at lab volume |
+| **4 — Auto Scaling** | `autoscaling` (4) | Launch Template, ASG (1 `t3.medium` On-Demand base + `t3.small` Spot fallback), 2 Scaling Policies | ~\$30.37/mo (1 × `t3.medium` On-Demand at \$0.0416/hr × 730h; `t3.small` Spot ~\$0.007–\$0.01/hr for scale-out) |
+| **5 — WAF + DNS** | `dns_waf` (5) | Regional WAFv2 WebACL (2 managed/rate rules), WAF-ALB Association, S3 Maintenance Bucket + Website + Object | ~\$7.00/mo (\$5 WebACL + \$1/rule × 2) |
+| **6 — CloudFront** | `cloudfront` (6) | CF Distribution (default domain), OAC, 2 CF Functions, Cache Policy, S3 Bucket Policy | ~\$0.00–\$1.00/mo at lab volume |
+| **New subtotal (current 68-resource plan)** | | | **~\$55.07–\$56.07/mo** |
 
-## Grand Total (All Running Resources)
+## Optional / Pending Approval Additions
+| Resource | Purpose | Estimated Monthly Cost |
+|---|---|---|
+| RDS PostgreSQL 15 (`db.t4g.micro`, 20 GiB gp3, Single-AZ) | Official `@evershop/evershop` app database (Task 2) | ~\$14.71/mo + \$0.40/mo Secrets Manager = **~\$15.11/mo** |
+
+## Grand Total (Current 68-Resource Plan + Existing)
 | | Monthly Estimate |
 |---|---|
-| Existing | ~\$50.86 |
-| Proposed new | ~\$33.70 |
-| **Combined total** | **~\$84.56/mo** |
-
-> **⚠️ The largest single cost driver is the existing NAT Gateway (~\$32.40/mo). This was deployed before this engagement and must not be deleted.**
+| Existing (`nat-0c1e66b62bfb1e60f` + `evershop-mysql-lab`) | ~\$50.86 |
+| Proposed new (68 resources, with `t3.medium` ECS node) | ~\$55.07–\$56.07 |
+| **Combined total** | **~\$105.93–\$106.93/mo** |
+| **With optional PostgreSQL 15 RDS** | **~\$121.04–\$122.04/mo** |

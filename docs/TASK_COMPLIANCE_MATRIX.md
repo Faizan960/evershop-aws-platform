@@ -39,7 +39,7 @@
 | SSM Parameter Store configuration | 🔲 NOT YET APPLIED | `modules/database_iam` creates `/db/host`, `/db/name`, `/db/user` |
 | CodeBuild build + unit test | 🔲 NOT YET APPLIED | `ci-cd/buildspec.yml` written; `npm test` passes on stub |
 | CodeDeploy blue/green strategy | 🔲 NOT YET APPLIED | `modules/cicd/main.tf`; CodeDeploy ECS deployment group |
-| CodePipeline automated trigger | ⚠️ NEEDS CORRECTION | `aws_codepipeline` resource **missing** from `modules/cicd`; requires GitHub CodeConnections (USER INPUT REQUIRED) |
+| CodePipeline automated trigger | ⚠️ NEEDS CORRECTION / USER INPUT | `aws_codepipeline.app` **exists** in `modules/cicd/main.tf` with `count = var.codestar_connection_arn != "" ? 1 : 0`. Not in saved Stage 2 review plan (stale); requires GitHub CodeConnections OAuth authorization in AWS Console. |
 | Immutable image tagging (commit SHA) | 🔲 NOT YET APPLIED | `buildspec.yml` uses `$CODEBUILD_RESOLVED_SOURCE_VERSION` |
 | Rollback on failure | 🔲 NOT YET APPLIED | `auto_rollback_configuration.enabled=true` in CodeDeploy |
 | Actual EverShop commerce application | ⚠️ NEEDS CORRECTION | Health-check stub only; `@evershop/evershop` requires PostgreSQL |
@@ -68,8 +68,8 @@
 
 | Acceptance Criterion | Status | Evidence / Notes |
 |---|---|---|
-| EC2 ASG with mixed On-Demand + Spot | 🔲 NOT YET APPLIED | `modules/autoscaling/main.tf`; `t3.micro` (On-Demand base) + `t3a.micro` (Spot) |
-| Launch template (IMDSv2 required, ECS-optimized AMI, x86_64) | 🔲 NOT YET APPLIED | `modules/autoscaling/main.tf`; `t4g.micro` (ARM64) excluded |
+| EC2 ASG with mixed On-Demand + Spot | 🔲 NOT YET APPLIED | `modules/autoscaling/main.tf`; `t3.medium` (2 vCPU, 4 GiB On-Demand base) + `t3.small` (2 vCPU, 2 GiB Spot fallback). `t3.micro`/`t3a.micro` removed (below EverShop 2 vCPU / 2 GB minimum). |
+| Launch template (IMDSv2 required, ECS-optimized AMI, x86_64) | 🔲 NOT YET APPLIED | `modules/autoscaling/main.tf`; `t4g.micro` (ARM64) excluded; `ECS_RESERVED_MEMORY=256` configured |
 | Lifecycle hooks (warm-up / DB migration guard) | 🔲 NOT YET APPLIED | `modules/autoscaling/main.tf`; 120s heartbeat |
 | CPU target tracking policy (60%) | 🔲 NOT YET APPLIED | `modules/autoscaling/main.tf` |
 | ALB request count target tracking (100 req/target) | 🔲 NOT YET APPLIED | `modules/autoscaling/main.tf` |
@@ -88,7 +88,8 @@
 | WAF-ALB association | 🔲 NOT YET APPLIED | `modules/dns_waf/main.tf` |
 | Static maintenance website (S3 bucket + website config) | 🔲 NOT YET APPLIED | `modules/dns_waf/main.tf` |
 | Route 53 hosted zone | ⏳ PENDING APPROVAL / USER INPUT | Requires registered domain name (`domain_name` variable is `""`) |
-| ACM certificate (ALB, `ap-south-1`) | ⏳ PENDING APPROVAL / USER INPUT | Requires domain name; DNS validation required |
+| ACM certificate (ALB, `ap-south-1`) | ⏳ PENDING APPROVAL / USER INPUT | Requires domain name (`domain_name != ""`); regional `ap-south-1` cert only; DNS validation required |
+| CloudFront custom domain & `us-east-1` ACM | ⏳ PENDING APPROVAL / USER INPUT | Currently uses `cloudfront_default_certificate = true` (`*.cloudfront.net`); custom domain requires `us-east-1` ACM cert (cross-region) and domain delegation |
 | HTTP-to-HTTPS redirect + HSTS headers | ⏳ PENDING APPROVAL | Depends on ACM cert + HTTPS listener (ALB) |
 | CloudFront WAF | ⚠️ NOT CLAIMED | CloudFront WAF eligibility unconfirmed on Free account plan; Regional WAFv2 on ALB is implemented |
 | DNS failover configuration | ⏳ PENDING APPROVAL | Requires Route 53 zone |
