@@ -70,7 +70,7 @@ resource "aws_autoscaling_group" "ecs" {
       }
       # Both overrides are x86_64 and Free-Tier eligible in ap-south-1
       override { instance_type = "c7i-flex.large" } # 2 vCPU, 4 GiB
-      override { instance_type = "t3.small" }       # 2 vCPU, 2 GiB — Spot fallback
+      override { instance_type = "m7i-flex.large" } # 2 vCPU, 8 GiB — Spot fallback
     }
   }
 

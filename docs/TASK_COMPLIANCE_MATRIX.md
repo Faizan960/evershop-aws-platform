@@ -38,8 +38,8 @@
 | Health checks (`/health` path, 200 matcher) | ⚠️ NEEDS CORRECTION | Health path exists in stub; real EverShop must expose `/health` |
 | SSM Parameter Store configuration | 🔲 NOT YET APPLIED | `modules/database_iam` creates `/db/host`, `/db/name`, `/db/user` |
 | CodeBuild build + unit test | 🔲 NOT YET APPLIED | `ci-cd/buildspec.yml` written; `npm test` passes on stub |
-| CodeDeploy blue/green strategy | 🔲 NOT YET APPLIED | `modules/cicd/main.tf`; CodeDeploy ECS deployment group |
-| CodePipeline automated trigger | ⚠️ NEEDS CORRECTION / USER INPUT | `aws_codepipeline.app` **exists** in `modules/cicd/main.tf` with `count = var.codestar_connection_arn != "" ? 1 : 0`. Not in saved Stage 2 review plan (stale); requires GitHub CodeConnections OAuth authorization in AWS Console. |
+| CodeDeploy blue/green strategy | ❌ UNSUPPORTED | `SubscriptionRequiredException` on Free Account Plan (`enable_codedeploy = false`). Switched ECS service to native `ECS` deployment controller. |
+| CodePipeline automated trigger | ⚠️ USER INPUT REQUIRED | `aws_codepipeline.app` exists in `modules/cicd/main.tf`; `codestar-connections list-connections` returned `[]` — awaiting Console OAuth ARN. |
 | Immutable image tagging (commit SHA) | 🔲 NOT YET APPLIED | `buildspec.yml` uses `$CODEBUILD_RESOLVED_SOURCE_VERSION` |
 | Rollback on failure | 🔲 NOT YET APPLIED | `auto_rollback_configuration.enabled=true` in CodeDeploy |
 | Actual EverShop commerce application | ⚠️ NEEDS CORRECTION | Health-check stub only; `@evershop/evershop` requires PostgreSQL |

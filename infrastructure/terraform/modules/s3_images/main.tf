@@ -86,7 +86,7 @@ data "archive_file" "malware_scanner" {
 
 data "archive_file" "image_processor" {
   type        = "zip"
-  source_file = "${path.root}/../../lambda/image-processor/handler.py"
+  source_dir  = "${path.root}/../../lambda/image-processor/package"
   output_path = "${path.module}/image-processor.zip"
 }
 
@@ -139,6 +139,8 @@ resource "aws_lambda_function" "image_processor" {
   role             = aws_iam_role.lambda_exec.arn
   handler          = "handler.lambda_handler"
   runtime          = "python3.12"
+  timeout          = 15
+  memory_size      = 256
   filename         = data.archive_file.image_processor.output_path
   source_code_hash = data.archive_file.image_processor.output_base64sha256
   environment {
