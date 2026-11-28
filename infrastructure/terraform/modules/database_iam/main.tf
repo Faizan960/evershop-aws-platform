@@ -138,7 +138,7 @@ resource "aws_iam_role_policy" "bootstrap_secrets" {
 # ── Bootstrap Lambda (VPC-attached, no public URL) ────────────────────────────
 data "archive_file" "rds_bootstrap" {
   type        = "zip"
-  source_file = "${path.root}/../../lambda/rds-bootstrap/handler.py"
+  source_dir  = "${path.root}/../../lambda/rds-bootstrap/package"
   output_path = "${path.module}/rds-bootstrap.zip"
 }
 
@@ -164,8 +164,6 @@ resource "aws_lambda_function" "rds_bootstrap" {
       SECRET_ARN = var.secret_arn
     }
   }
-
-  layers = [] # mysql-connector-python layer ARN to be provided at apply time
 
   tags = merge(var.tags, { Purpose = "one-time-bootstrap" })
 }

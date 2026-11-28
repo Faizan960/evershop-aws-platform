@@ -67,9 +67,9 @@ resource "aws_autoscaling_group" "ecs" {
         launch_template_id = aws_launch_template.ecs.id
         version            = "$Latest"
       }
-      # Both overrides are x86_64 and meet EverShop 2 vCPU / 2 GiB minimum
-      override { instance_type = "t3.medium" } # 2 vCPU, 4 GiB
-      override { instance_type = "t3.small" }  # 2 vCPU, 2 GiB — Spot fallback only
+      # Both overrides are x86_64 and meet EverShop 2 vCPU / 4 GiB recommended headroom
+      override { instance_type = "t3.medium" }  # 2 vCPU, 4 GiB
+      override { instance_type = "t3a.medium" } # 2 vCPU, 4 GiB — Spot fallback
     }
   }
 
