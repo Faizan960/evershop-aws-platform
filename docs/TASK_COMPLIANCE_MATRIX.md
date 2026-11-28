@@ -22,7 +22,8 @@
 | PostgreSQL 15 RDS (`evershop-pg-lab`) | **PASS** | `postgres 15.17`, `db.t4g.micro`, `available`, `Enc: true`, `rds.force_ssl=1` |
 | Official `@evershop/evershop` 2.4.0 Build & ECR Push (Immutable SHA) | **PASS** | CodeBuild `bdb8537` `SUCCEEDED`; ECR `IMMUTABLE` + `ScanOnPush: true` |
 | Live EverShop Storefront, Catalogue, Search, Checkout & Admin | **PASS** | `15` seeded products, `8/8` images loaded via CloudFront OAC, all storefront/admin routes `HTTP 200` |
-| Native ECS `BLUE_GREEN` Deployment | **PASS** | `Controller: ECS`, `Strategy: BLUE_GREEN`, Rule `100` shifted `tg-green: Weight 100` |
+| Add to Cart (variant selection, cart persistence, badge) | **PASS** | `EVERSHOP_HOME_URL` fix (rev 7); Playwright: variant click `?color=1`, API call 200, cart 1 item, persists on reload, nav badge `"1"` |
+| Native ECS `BLUE_GREEN` Deployment | **PASS** | `Controller: ECS`, `Strategy: BLUE_GREEN`, Rule `100` shifted `tg-green: Weight 100`; rev 7 deployed via `update-service` |
 | CodeDeploy Blue/Green | **UNSUPPORTED** | `SubscriptionRequiredException` on Free Account Plan |
 | CodePipeline Automated GitHub Trigger | **PENDING USER INPUT** | `list-connections: []` — awaiting Console OAuth ARN |
 

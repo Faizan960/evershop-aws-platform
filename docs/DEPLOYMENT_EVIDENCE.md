@@ -41,3 +41,33 @@
 - **Playwright Edge Verification:**
   - `before.png`: `0` images, blank main body (`© 2026 EverShop · Powered by EverShop`).
   - `after.png`: `8/8` homepage product images loaded (`complete && naturalWidth > 0`), `0` non-favicon failed responses (`BAD_RESPONSES: 0`), `PDP`, `/accessories`, `/search?keyword=Thermos`, `/account/login`, `/checkout`, `/admin/login` all `HTTP 200`.
+
+## 7. Add-to-Cart Repair, EVERSHOP_HOME_URL & Full Playwright Acceptance (2026-11-28)
+
+### Root Cause: Cart API pointed to `http://localhost:3000`
+EverShop `getBaseUrl()` defaulted to `http://localhost:3000` because neither `EVERSHOP_HOME_URL` nor `shop.homeUrl` was configured in the ECS task definition. As a result, `addToCartUrl` returned by GraphQL was `http://localhost:3000/api/cart/mine/items` — unreachable from the browser — causing every Add to Cart POST to fail silently.
+
+### Fix Applied
+- Added `EVERSHOP_HOME_URL=http://evershop-aws-platform-alb-821143649.ap-south-1.elb.amazonaws.com` env var in `infrastructure/terraform/modules/ecr_ecs/main.tf`, propagated via new `alb_dns_name` input in `stacks.tf`.
+- Registered `evershop-aws-platform-app:7` task definition (same image `bdb8537`, new env var).
+- Updated ECS service from rev 6 -> rev 7; ALB registered rev 7 task at `21:00:27 IST`; rev 6 drained (0 desired, 0 running).
+- Added `application/evershop/public/favicon.ico` (32x32 ICO) — serving after Docker build `75066c1`.
+- `terraform validate` passed; `npm test` 2/2 passed. Committed `75066c1`.
+
+### Playwright Acceptance — Prod (11/12 checks, 2026-11-28 21:03 IST)
+| Check | Result | Evidence |
+| :--- | :--- | :--- |
+| Homepage products visible | **PASS** | 16 product links |
+| `/favicon.ico` HTTP 200 | **PENDING** | 404 (image predates commit; build in-flight) |
+| Category `/accessories` | **PASS** | 45 product cards |
+| PDP variant click sets `?color=` in URL | **PASS** | URL = `...?color=1` after clicking Black |
+| Add to Cart - no variant error | **PASS** | 1 API call, no error |
+| Cart has item after Add to Cart | **PASS** | `cart_item_count: 1` |
+| Cart persists on reload | **PASS** | `true` |
+| Nav cart badge shows count | **PASS** | `"1"` |
+| Checkout page loads | **PASS** | HTTP 200, content present |
+| Account login form | **PASS** | Form, email input, error on bad creds |
+| Admin login form | **PASS** | `/admin/login` 200, form present |
+| CloudFront product image | **PASS** | HTTP 200 |
+
+Screenshots captured: `homepage.png`, `pdp_after_add_to_cart.png`, `cart.png`, `prod_login.png`.
