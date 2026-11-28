@@ -32,6 +32,7 @@ module "ecr_ecs" {
   pg_host_ssm_arn             = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/${var.project_name}/pg/host"
   pg_db_ssm_arn               = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/${var.project_name}/pg/db"
   pg_secret_arn               = module.postgres_rds.pg_secret_arn
+  alb_dns_name                = module.alb.alb_dns_name
   tags                        = { Project = var.project_name, ManagedBy = "Terraform" }
 }
 

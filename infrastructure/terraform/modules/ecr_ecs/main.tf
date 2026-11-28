@@ -9,6 +9,7 @@ variable "db_host_ssm_arn" { type = string }
 variable "pg_host_ssm_arn" { type = string }
 variable "pg_db_ssm_arn" { type = string }
 variable "pg_secret_arn" { type = string }
+variable "alb_dns_name" { type = string }
 variable "image_tag" {
   type    = string
   default = "bdb8537"
@@ -121,7 +122,8 @@ resource "aws_ecs_task_definition" "app" {
       { name = "PORT", value = "3000" },
       { name = "AWS_REGION", value = var.region },
       { name = "AWS_BUCKET_NAME", value = "${var.project_name}-product-images-861754177663" },
-      { name = "IMAGE_ALLOWED_HOSTS", value = "d2jgr77l1nhmsi.cloudfront.net,${var.project_name}-product-images-861754177663.s3.${var.region}.amazonaws.com" }
+      { name = "IMAGE_ALLOWED_HOSTS", value = "d2jgr77l1nhmsi.cloudfront.net,${var.project_name}-product-images-861754177663.s3.${var.region}.amazonaws.com" },
+      { name = "EVERSHOP_HOME_URL", value = "http://${var.alb_dns_name}" }
     ]
     secrets = [
       { name = "DB_HOST", valueFrom = var.pg_host_ssm_arn },
