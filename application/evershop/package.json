@@ -1,0 +1,12 @@
+{
+  "name": "evershop-aws-app",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/app.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
