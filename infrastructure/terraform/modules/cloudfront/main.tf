@@ -45,6 +45,18 @@ resource "aws_cloudfront_cache_policy" "images" {
   }
 }
 
+resource "aws_cloudfront_public_key" "signing" {
+  comment     = "Evershop CloudFront signed URL public key"
+  encoded_key = file("${path.module}/cf-public-key.pem")
+  name        = "${var.project_name}-signing-key"
+}
+
+resource "aws_cloudfront_key_group" "signing" {
+  comment = "Evershop trusted key group"
+  items   = [aws_cloudfront_public_key.signing.id]
+  name    = "${var.project_name}-signing-group"
+}
+
 resource "aws_cloudfront_distribution" "images" {
   enabled             = true
   is_ipv6_enabled     = true
@@ -72,6 +84,16 @@ resource "aws_cloudfront_distribution" "images" {
       event_type   = "viewer-response"
       function_arn = aws_cloudfront_function.viewer_response.arn
     }
+  }
+
+  ordered_cache_behavior {
+    path_pattern           = "/private/*"
+    allowed_methods        = ["GET", "HEAD"]
+    cached_methods         = ["GET", "HEAD"]
+    target_origin_id       = "s3-product-images"
+    viewer_protocol_policy = "redirect-to-https"
+    cache_policy_id        = aws_cloudfront_cache_policy.images.id
+    trusted_key_groups     = [aws_cloudfront_key_group.signing.id]
   }
 
   restrictions {
@@ -106,3 +128,4 @@ resource "aws_s3_bucket_policy" "images_oac" {
 
 output "cloudfront_distribution_id" { value = aws_cloudfront_distribution.images.id }
 output "cloudfront_domain_name" { value = aws_cloudfront_distribution.images.domain_name }
+output "cloudfront_public_key_id" { value = aws_cloudfront_public_key.signing.id }

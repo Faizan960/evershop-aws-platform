@@ -23,6 +23,11 @@ variable "github_branch" {
   type    = string
   default = "main"
 }
+variable "enable_codedeploy" {
+  type        = bool
+  description = "CodeDeploy returned SubscriptionRequiredException on Free Account Plan; disabled by default"
+  default     = false
+}
 variable "tags" {
   type    = map(string)
   default = {}
@@ -127,13 +132,15 @@ resource "aws_iam_role_policy_attachment" "codedeploy_ecs" {
 }
 
 resource "aws_codedeploy_app" "ecs" {
+  count            = var.enable_codedeploy ? 1 : 0
   compute_platform = "ECS"
   name             = "${var.project_name}-ecs-app"
   tags             = var.tags
 }
 
 resource "aws_codedeploy_deployment_group" "ecs" {
-  app_name               = aws_codedeploy_app.ecs.name
+  count                  = var.enable_codedeploy ? 1 : 0
+  app_name               = aws_codedeploy_app.ecs[0].name
   deployment_group_name  = "${var.project_name}-ecs-dg"
   deployment_config_name = "CodeDeployDefault.ECSAllAtOnce"
   service_role_arn       = aws_iam_role.codedeploy.arn
@@ -287,8 +294,8 @@ resource "aws_codepipeline" "app" {
       version         = "1"
       input_artifacts = ["build_output"]
       configuration = {
-        ApplicationName                = aws_codedeploy_app.ecs.name
-        DeploymentGroupName            = aws_codedeploy_deployment_group.ecs.deployment_group_name
+        ApplicationName                = aws_codedeploy_app.ecs[0].name
+        DeploymentGroupName            = aws_codedeploy_deployment_group.ecs[0].deployment_group_name
         TaskDefinitionTemplateArtifact = "build_output"
         TaskDefinitionTemplatePath     = "ci-cd/taskdef.json"
         AppSpecTemplateArtifact        = "build_output"
@@ -302,5 +309,5 @@ resource "aws_codepipeline" "app" {
 
 output "artifacts_bucket" { value = aws_s3_bucket.artifacts.id }
 output "codebuild_project_name" { value = aws_codebuild_project.app.name }
-output "codedeploy_app_name" { value = aws_codedeploy_app.ecs.name }
+output "codedeploy_app_name" { value = var.enable_codedeploy ? aws_codedeploy_app.ecs[0].name : "DISABLED_SubscriptionRequiredException" }
 output "codepipeline_name" { value = var.codestar_connection_arn != "" ? aws_codepipeline.app[0].name : "NOT_CREATED_pending_codestar_connection" }

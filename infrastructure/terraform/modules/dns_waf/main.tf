@@ -12,7 +12,7 @@ variable "tags" {
 
 resource "aws_wafv2_web_acl" "alb" {
   name        = "${var.project_name}-alb-waf"
-  description = "Regional WAFv2 for Evershop ALB (Free Plan compatible)"
+  description = "Regional WAFv2 for Evershop ALB - Free Plan compatible"
   scope       = "REGIONAL"
 
   default_action {

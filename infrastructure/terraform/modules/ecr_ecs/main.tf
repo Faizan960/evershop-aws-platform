@@ -67,6 +67,12 @@ resource "aws_ecs_task_definition" "app" {
       containerPort = 3000
       protocol      = "tcp"
     }]
+    environment = [
+      { name = "DB_PORT", value = "5432" },
+      { name = "DB_SSLMODE", value = "require" },
+      { name = "NODE_ENV", value = "production" },
+      { name = "PORT", value = "3000" }
+    ]
     secrets = [{
       name      = "DB_HOST"
       valueFrom = var.db_host_ssm_arn

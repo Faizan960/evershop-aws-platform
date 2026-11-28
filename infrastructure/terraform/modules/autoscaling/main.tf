@@ -4,6 +4,7 @@ variable "app_security_group_id" { type = string }
 variable "ecs_instance_profile_arn" { type = string }
 variable "ecs_cluster_name" { type = string }
 variable "alb_arn_suffix" { type = string }
+variable "blue_tg_arn" { type = string }
 variable "blue_tg_arn_suffix" { type = string }
 variable "tags" {
   type    = map(string)
@@ -24,7 +25,7 @@ data "aws_ssm_parameter" "ecs_ami" {
 resource "aws_launch_template" "ecs" {
   name_prefix   = "${var.project_name}-ecs-"
   image_id      = data.aws_ssm_parameter.ecs_ami.value
-  instance_type = "t3.medium" # 2 vCPU, 4 GiB — primary On-Demand type
+  instance_type = "c7i-flex.large" # 2 vCPU, 4 GiB, x86_64, Free-Tier eligible
 
   iam_instance_profile {
     arn = var.ecs_instance_profile_arn
@@ -67,9 +68,9 @@ resource "aws_autoscaling_group" "ecs" {
         launch_template_id = aws_launch_template.ecs.id
         version            = "$Latest"
       }
-      # Both overrides are x86_64 and meet EverShop 2 vCPU / 4 GiB recommended headroom
-      override { instance_type = "t3.medium" }  # 2 vCPU, 4 GiB
-      override { instance_type = "t3a.medium" } # 2 vCPU, 4 GiB — Spot fallback
+      # Both overrides are x86_64 and Free-Tier eligible in ap-south-1
+      override { instance_type = "c7i-flex.large" } # 2 vCPU, 4 GiB
+      override { instance_type = "t3.small" }       # 2 vCPU, 2 GiB — Spot fallback
     }
   }
 
@@ -100,6 +101,11 @@ resource "aws_autoscaling_policy" "cpu" {
   }
 }
 
+resource "aws_autoscaling_attachment" "blue" {
+  autoscaling_group_name = aws_autoscaling_group.ecs.id
+  lb_target_group_arn    = var.blue_tg_arn
+}
+
 resource "aws_autoscaling_policy" "alb_requests" {
   name                   = "${var.project_name}-alb-req-target"
   autoscaling_group_name = aws_autoscaling_group.ecs.name
@@ -112,6 +118,8 @@ resource "aws_autoscaling_policy" "alb_requests" {
     }
     target_value = 100.0
   }
+
+  depends_on = [aws_autoscaling_attachment.blue]
 }
 
 output "asg_name" { value = aws_autoscaling_group.ecs.name }

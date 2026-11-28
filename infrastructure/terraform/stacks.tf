@@ -59,6 +59,7 @@ module "autoscaling" {
   ecs_instance_profile_arn = module.database_iam.ecs_instance_profile_arn
   ecs_cluster_name         = module.ecr_ecs.ecs_cluster_name
   alb_arn_suffix           = module.alb.alb_arn_suffix
+  blue_tg_arn              = module.alb.blue_tg_arn
   blue_tg_arn_suffix       = module.alb.blue_tg_arn_suffix
   tags                     = { Project = var.project_name, ManagedBy = "Terraform" }
 }
@@ -80,13 +81,13 @@ module "cloudfront" {
   tags                          = { Project = var.project_name, ManagedBy = "Terraform" }
 }
 
-module "rds_smoke_test" {
-  source                 = "./modules/rds_smoke_test"
-  project_name           = var.project_name
-  rds_connect_policy_arn = aws_iam_policy.rds_connect.arn
-  db_endpoint            = aws_db_instance.mysql.address
-  db_name                = aws_db_instance.mysql.db_name
-  app_subnet_ids         = [aws_subnet.app_a.id, aws_subnet.app_b.id]
-  app_security_group_id  = aws_security_group.app.id
-  tags                   = { Project = var.project_name, ManagedBy = "Terraform" }
+
+
+module "postgres_rds" {
+  source                = "./modules/postgres_rds"
+  project_name          = var.project_name
+  vpc_id                = aws_vpc.main.id
+  db_subnet_ids         = [aws_subnet.db_a.id, aws_subnet.db_b.id]
+  app_security_group_id = aws_security_group.app.id
+  tags                  = { Project = var.project_name, ManagedBy = "Terraform" }
 }

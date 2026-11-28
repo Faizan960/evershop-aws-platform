@@ -1,12 +1,17 @@
 {
   "name": "evershop-aws-app",
-  "version": "1.0.0",
+  "version": "2.4.0",
   "private": true,
   "scripts": {
-    "start": "node src/server.js",
+    "setup": "evershop install",
+    "build": "evershop build",
+    "start": "evershop start",
     "test": "node --test test/app.test.js"
   },
+  "dependencies": {
+    "@evershop/evershop": "2.4.0"
+  },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20.9.0"
   }
 }

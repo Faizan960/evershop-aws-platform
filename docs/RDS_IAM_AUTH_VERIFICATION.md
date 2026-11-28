@@ -65,3 +65,15 @@ Get-Content $resp
 # 3. Clean up temporary resources immediately after verification
 terraform -chdir="infrastructure/terraform" destroy "-target=module.rds_smoke_test" -auto-approve
 ```
+
+---
+
+## 7. Live Smoke-Test Execution Evidence (2026-11-28)
+- **Pre-Test RDS `FreeableMemory`:** ~109–114 MB (0 active connections).
+- **Invocation Result (`StatusCode: 200`):**
+  - `current_user`: `evershop_app@%`
+  - `version`: `8.4.13`
+  - `ssl_cipher`: `TLS_AES_256_GCM_SHA384`
+  - `grants`: `GRANT USAGE ON *.* TO 'evershop_app'@'%'`, `GRANT SELECT, INSERT, UPDATE, DELETE ON 'evershop'.* TO 'evershop_app'@'%'`
+- **Post-Test RDS `FreeableMemory`:** ~108–113 MB (stable).
+- **Cleanup:** Temporary `module.rds_smoke_test` (4 resources) destroyed via targeted `terraform destroy -target=module.rds_smoke_test` and disabled in `stacks.tf`.
