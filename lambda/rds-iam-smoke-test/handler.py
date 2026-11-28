@@ -1,10 +1,10 @@
 """
 RDS IAM Authentication Smoke-Test Lambda (Prepared — Not Yet Deployed)
 - Runs inside VPC private app subnets with existing app security group
-- Generates a temporary 15-minute RDS IAM auth token via boto3
-- Connects to MySQL using PyMySQL over TLS with the Mumbai RDS CA bundle
+- Generates a fresh 15-minute RDS IAM auth token at invocation time (no caching)
+- Connects to MySQL using PyMySQL with explicit TLS cert & hostname verification
 - Executes SELECT CURRENT_USER(), VERSION(), SHOW STATUS LIKE 'Ssl_cipher', and SHOW GRANTS
-- Never logs or returns authentication tokens or passwords
+- Closes connection immediately and never logs or returns tokens or passwords
 """
 import logging
 import os
@@ -32,7 +32,7 @@ def lambda_handler(event, context):
         DBUsername=db_user,
         Region=region,
     )
-    logger.info("Generated temporary RDS IAM auth token for user '%s' (token value redacted)", db_user)
+    logger.info("Generated fresh RDS IAM auth token for user '%s' (token redacted)", db_user)
 
     conn = None
     try:
@@ -42,7 +42,9 @@ def lambda_handler(event, context):
             user=db_user,
             password=token,
             database=db_name,
-            ssl={"ca": BUNDLED_CA_PATH},
+            ssl_ca=BUNDLED_CA_PATH,
+            ssl_verify_cert=True,
+            ssl_verify_identity=True,
             connect_timeout=10,
             read_timeout=30,
             write_timeout=30,

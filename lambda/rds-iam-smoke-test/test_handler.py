@@ -21,7 +21,7 @@ class TestRdsIamSmokeTest(unittest.TestCase):
 
     @patch("handler.pymysql.connect")
     @patch("handler.boto3.client")
-    def test_iam_smoke_test_success_and_token_redaction(self, mock_boto_client, mock_connect):
+    def test_iam_smoke_test_tls_and_redaction(self, mock_boto_client, mock_connect):
         fake_token = "SECRET_IAM_AUTH_TOKEN_XYZ"
         mock_rds = MagicMock()
         mock_rds.generate_db_auth_token.return_value = fake_token
@@ -42,9 +42,30 @@ class TestRdsIamSmokeTest(unittest.TestCase):
         with self.assertLogs(handler.logger, level="INFO") as log_ctx:
             res = handler.lambda_handler({}, None)
 
+        # Verify token generation parameters
+        mock_rds.generate_db_auth_token.assert_called_once_with(
+            DBHostname="evershop-mysql-lab.cdo4guykesa4.ap-south-1.rds.amazonaws.com",
+            Port=3306,
+            DBUsername="evershop_app",
+            Region="ap-south-1",
+        )
+
+        # Verify explicit TLS cert & hostname verification
+        _, connect_kwargs = mock_connect.call_args
+        self.assertTrue(connect_kwargs["ssl_ca"].endswith("ap-south-1-bundle.pem"))
+        self.assertIs(connect_kwargs["ssl_verify_cert"], True)
+        self.assertIs(connect_kwargs["ssl_verify_identity"], True)
+
+        # Verify query execution & cleanup
+        self.assertEqual(mock_cursor.execute.call_count, 3)
+        mock_conn.close.assert_called_once()
+
+        # Verify output & redaction
         self.assertEqual(res["status"], "ok")
         self.assertEqual(res["current_user"], "evershop_app@%")
+        self.assertEqual(res["version"], "8.4.13")
         self.assertEqual(res["ssl_cipher"], "TLS_AES_256_GCM_SHA384")
+        self.assertEqual(len(res["grants"]), 1)
         self.assertNotIn(fake_token, json.dumps(res))
         for msg in log_ctx.output:
             self.assertNotIn(fake_token, msg)

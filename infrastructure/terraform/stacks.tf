@@ -79,3 +79,14 @@ module "cloudfront" {
   images_bucket_regional_domain = module.s3_images.images_bucket_regional_domain
   tags                          = { Project = var.project_name, ManagedBy = "Terraform" }
 }
+
+module "rds_smoke_test" {
+  source                 = "./modules/rds_smoke_test"
+  project_name           = var.project_name
+  rds_connect_policy_arn = aws_iam_policy.rds_connect.arn
+  db_endpoint            = aws_db_instance.mysql.address
+  db_name                = aws_db_instance.mysql.db_name
+  app_subnet_ids         = [aws_subnet.app_a.id, aws_subnet.app_b.id]
+  app_security_group_id  = aws_security_group.app.id
+  tags                   = { Project = var.project_name, ManagedBy = "Terraform" }
+}

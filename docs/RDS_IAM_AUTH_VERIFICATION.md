@@ -3,7 +3,8 @@
 **Date:** 2026-11-28  
 **Branch:** `agent/evershop-six-task-implementation`  
 **Account / Region:** `861754177663` / `ap-south-1`  
-**Status:** **Read-only audit complete; IAM smoke-test Lambda prepared and awaiting approval.**
+**Saved Plan:** `infrastructure/terraform/plans/smoke-test.tfplan` (`Plan: 4 to add, 0 to change, 0 to destroy.`)  
+**Status:** **Hardened smoke-test Lambda & Terraform plan ready; awaiting explicit approval.**
 
 ---
 
@@ -15,38 +16,52 @@ From Stage 1 bootstrap execution (`docs/STAGE1_BOOTSTRAP_RESULTS.md`) and `scrip
 | `evershop_app` | `%` | `AWSAuthenticationPlugin` | `REQUIRE SSL` (`ssl_type: ANY`) | `SELECT, INSERT, UPDATE, DELETE` |
 | `evershop_migrator` | `%` | `AWSAuthenticationPlugin` | `REQUIRE SSL` (`ssl_type: ANY`) | `SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES, DROP` |
 
-- **Note on Live `SHOW GRANTS`:** `evershop-mysql-lab` is in isolated private subnets (`PubliclyAccessible=false`), so `SHOW GRANTS FOR 'evershop_app'@'%'` and `SHOW GRANTS FOR 'evershop_migrator'@'%'` cannot be executed directly from the local workstation without a VPC-attached Lambda or bastion. The prepared smoke-test Lambda executes `SHOW GRANTS FOR CURRENT_USER()` upon approval.
-
 ## 2. IAM Policy Verification
 - **Existing `evershop_app` Policy (`evershop-aws-platform-rds-connect`):**
   - Action: `rds-db:connect`
   - Resource: `arn:aws:rds-db:ap-south-1:861754177663:dbuser:db-WIL4KHOCGGKUQS427WZISCQPXY/evershop_app`
-  - **Verified:** References exact RDS resource ID `db-WIL4KHOCGGKUQS427WZISCQPXY` and username `evershop_app`.
 - **Additional Scoped IAM Permission Required for `evershop_migrator`:**
-  To authenticate as `evershop_migrator` via IAM, a separate narrowly scoped policy is required (do not broaden `evershop-aws-platform-rds-connect` or `evershop-aws-platform-rds-bootstrap-role`):
-  ```json
-  {
-    "Version": "2012-10-17",
-    "Statement": [
-      {
-        "Sid": "ConnectAsEvershopMigrator",
-        "Effect": "Allow",
-        "Action": ["rds-db:connect"],
-        "Resource": "arn:aws:rds-db:ap-south-1:861754177663:dbuser:db-WIL4KHOCGGKUQS427WZISCQPXY/evershop_migrator"
-      }
-    ]
-  }
-  ```
+  A separate policy scoped to `rds-db:connect` on `arn:aws:rds-db:ap-south-1:861754177663:dbuser:db-WIL4KHOCGGKUQS427WZISCQPXY/evershop_migrator`.
 
-## 3. Prepared IAM Authentication Smoke-Test Implementation
-- **Handler:** `lambda/rds-iam-smoke-test/handler.py`
-- **Unit Tests:** `lambda/rds-iam-smoke-test/test_handler.py`
-- **Behavior:**
-  1. Calls `rds.generate_db_auth_token(DBHostname=..., Port=3306, DBUsername="evershop_app", Region="ap-south-1")`.
-  2. Connects using `PyMySQL` with `ssl={"ca": "ap-south-1-bundle.pem"}` (Mumbai RDS CA bundle) and `connect_timeout=10`.
-  3. Executes `SELECT CURRENT_USER(), VERSION()`, `SHOW STATUS LIKE 'Ssl_cipher'`, and `SHOW GRANTS FOR CURRENT_USER()`.
-  4. Never logs or returns the authentication token.
-- **Deployment Plan (Pending Approval):**
-  - Deploy as a temporary VPC-attached Lambda (`evershop-aws-platform-rds-iam-smoke-test`) in private app subnets (`subnet-0e927ea5908a22cd0`, `subnet-07eedefbca9559ff1`) with SG `sg-066e6af49c5411e58`.
-  - Attach a temporary execution role (`evershop-aws-platform-rds-smoke-test-role`) with `AWSLambdaVPCAccessExecutionRole` and `evershop-aws-platform-rds-connect` only.
-  - Invoke once via AWS CLI, verify `CURRENT_USER()` = `evershop_app@%` and active TLS cipher, then destroy the temporary smoke-test Lambda/role.
+## 3. Hardened TLS & IAM Smoke-Test Lambda (`lambda/rds-iam-smoke-test/handler.py`)
+- **Fresh Token Generation:** Calls `boto3.client("rds").generate_db_auth_token(DBHostname=..., Port=3306, DBUsername="evershop_app", Region="ap-south-1")` per invocation (no token caching).
+- **Explicit PyMySQL TLS Configuration:**
+  - `ssl_ca=BUNDLED_CA_PATH` (`ap-south-1-bundle.pem`)
+  - `ssl_verify_cert=True`
+  - `ssl_verify_identity=True`
+  - `connect_timeout=10`, `read_timeout=30`, `write_timeout=30`
+- **Queries Executed (Single Connection, Closed in `finally:`):**
+  1. `SELECT CURRENT_USER(), VERSION()`
+  2. `SHOW STATUS LIKE 'Ssl_cipher'`
+  3. `SHOW GRANTS FOR CURRENT_USER()`
+- **Redaction:** Never logs or returns tokens, passwords, or secrets.
+- **Deployment Package (`rds-iam-smoke-test.zip`):** Contains `handler.py`, `pymysql/`, and `ap-south-1-bundle.pem` (38 entries).
+
+## 4. `db.t4g.micro` Memory & Connection Considerations
+- `evershop-mysql-lab` runs on `db.t4g.micro` (1 GiB RAM).
+- AWS documents additional memory overhead for IAM database authentication.
+- **Guardrails:** Execute **only one** single-connection smoke test at a time; do not run concurrent smoke tests; monitor CloudWatch `FreeableMemory` and `DatabaseConnections`.
+
+## 5. Temporary Terraform Plan & Cost Implications
+**Plan File:** `infrastructure/terraform/plans/smoke-test.tfplan` (`4 to add, 0 to change, 0 to destroy`):
+1. `module.rds_smoke_test.aws_iam_role.smoke_test` (`evershop-aws-platform-rds-smoke-test-role`)
+2. `module.rds_smoke_test.aws_iam_role_policy_attachment.smoke_test_vpc` (`AWSLambdaVPCAccessExecutionRole`)
+3. `module.rds_smoke_test.aws_iam_role_policy_attachment.smoke_test_rds` (`evershop-aws-platform-rds-connect`)
+4. `module.rds_smoke_test.aws_lambda_function.smoke_test` (`evershop-aws-platform-rds-iam-smoke-test`)
+
+- **Cost Implications:** **\$0.00** (IAM roles/attachments are free; single Lambda invocation is covered by Always Free 1M requests/month; reuses existing NAT Gateway).
+
+## 6. Exact Test & Cleanup Procedure (Pending Approval)
+```powershell
+$env:AWS_PROFILE = "evershop-terraform"
+# 1. Deploy temporary smoke-test Lambda (after explicit approval)
+terraform -chdir="infrastructure/terraform" apply "plans/smoke-test.tfplan"
+
+# 2. Invoke once and inspect non-sensitive output
+$resp = Join-Path $env:TEMP "smoke-test-response.json"
+aws lambda invoke --function-name evershop-aws-platform-rds-iam-smoke-test --region ap-south-1 --profile evershop-terraform $resp
+Get-Content $resp
+
+# 3. Clean up temporary resources immediately after verification
+terraform -chdir="infrastructure/terraform" destroy "-target=module.rds_smoke_test" -auto-approve
+```
