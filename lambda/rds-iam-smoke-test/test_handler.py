@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.dirname(__file__))
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "rds-bootstrap", "package"))
+sys.path.append(os.path.join(os.path.dirname(__file__), "..", "rds-bootstrap", "package"))
 if "boto3" not in sys.modules:
     sys.modules["boto3"] = MagicMock()
 import handler  # noqa: E402
