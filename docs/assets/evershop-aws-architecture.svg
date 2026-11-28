@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900">
+  <defs>
+    <style>
+      .title{font:700 30px Arial,sans-serif;fill:#172b4d}.label{font:700 16px Arial,sans-serif;fill:#172b4d}
+      .small{font:13px Arial,sans-serif;fill:#42526e}.box{rx:14;ry:14;stroke-width:2}.arrow{fill:none;stroke:#42526e;stroke-width:3;marker-end:url(#arrow)}
+      .dash{fill:none;stroke:#5e6c84;stroke-width:2;stroke-dasharray:8 6}.aws{fill:#232f3e}.blue{fill:#deebff;stroke:#0c66e4}.green{fill:#dcfff1;stroke:#22a06b}
+      .orange{fill:#fff0b3;stroke:#f5a623}.red{fill:#ffe2e5;stroke:#de350b}.purple{fill:#eae6ff;stroke:#6554c0}.gray{fill:#f4f5f7;stroke:#7a869a}
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#42526e"/></marker>
+  </defs>
+  <rect width="1400" height="900" fill="#fff"/>
+  <text x="700" y="45" text-anchor="middle" class="title">EverShop AWS Platform — Current Architecture</text>
+  <text x="700" y="72" text-anchor="middle" class="small">Primary region: ap-south-1 · PASS, PARTIAL and PENDING status are shown explicitly</text>
+
+  <rect x="35" y="110" width="180" height="110" class="box gray"/>
+  <text x="125" y="145" text-anchor="middle" class="label">Customer Browser</text>
+  <text x="125" y="172" text-anchor="middle" class="small">Live ALB storefront</text>
+  <text x="125" y="195" text-anchor="middle" class="small">HTTP (HTTPS pending)</text>
+
+  <rect x="275" y="110" width="170" height="110" class="box red"/>
+  <text x="360" y="145" text-anchor="middle" class="label">Regional WAFv2</text>
+  <text x="360" y="172" text-anchor="middle" class="small">Attached to ALB</text>
+  <text x="360" y="195" text-anchor="middle" class="small">PASS — XSS blocked</text>
+
+  <rect x="505" y="110" width="170" height="110" class="box orange"/>
+  <text x="590" y="145" text-anchor="middle" class="label">Application Load</text>
+  <text x="590" y="168" text-anchor="middle" class="label">Balancer</text>
+  <text x="590" y="195" text-anchor="middle" class="small">HTTP listener :80</text>
+
+  <path d="M215 165H275" class="arrow"/><path d="M445 165H505" class="arrow"/>
+
+  <rect x="735" y="95" width="630" height="385" class="box gray"/>
+  <text x="760" y="125" class="label">Existing VPC — ap-south-1</text>
+  <rect x="755" y="145" width="285" height="310" class="box blue"/>
+  <rect x="1060" y="145" width="285" height="310" class="box blue"/>
+  <text x="897" y="170" text-anchor="middle" class="label">Availability Zone A</text>
+  <text x="1202" y="170" text-anchor="middle" class="label">Availability Zone B</text>
+  <text x="770" y="195" class="small">Public subnet · NAT Gateway</text><text x="1075" y="195" class="small">Public subnet</text>
+
+  <rect x="775" y="215" width="245" height="95" class="box green"/>
+  <text x="897" y="242" text-anchor="middle" class="label">ECS on EC2</text>
+  <text x="897" y="266" text-anchor="middle" class="small">EverShop v2.4.0 · task 512 CPU / 1536 MB</text>
+  <text x="897" y="288" text-anchor="middle" class="small">Blue / green target groups</text>
+
+  <rect x="1080" y="215" width="245" height="95" class="box green"/>
+  <text x="1202" y="242" text-anchor="middle" class="label">ECS on EC2</text>
+  <text x="1202" y="266" text-anchor="middle" class="small">Mixed ASG capacity</text>
+  <text x="1202" y="288" text-anchor="middle" class="small">On-Demand + Spot fallback</text>
+
+  <rect x="775" y="335" width="245" height="95" class="box purple"/>
+  <text x="897" y="362" text-anchor="middle" class="label">PostgreSQL 15.17</text>
+  <text x="897" y="386" text-anchor="middle" class="small">EverShop application DB</text>
+  <text x="897" y="408" text-anchor="middle" class="small">Private · encrypted · Single-AZ</text>
+
+  <rect x="1080" y="335" width="245" height="95" class="box purple"/>
+  <text x="1202" y="362" text-anchor="middle" class="label">MySQL 8.4.13</text>
+  <text x="1202" y="386" text-anchor="middle" class="small">Security-assignment DB</text>
+  <text x="1202" y="408" text-anchor="middle" class="small">IAM auth · TLS · Single-AZ</text>
+
+  <path d="M675 165H735" class="arrow"/><path d="M735 215H1020" class="arrow"/>
+  <path d="M897 310V335" class="arrow"/><path d="M1202 310V335" class="arrow"/>
+
+  <rect x="35" y="540" width="250" height="125" class="box orange"/>
+  <text x="160" y="575" text-anchor="middle" class="label">Secrets &amp; Configuration</text>
+  <text x="160" y="602" text-anchor="middle" class="small">AWS Secrets Manager</text>
+  <text x="160" y="625" text-anchor="middle" class="small">Systems Manager Parameter Store</text>
+  <text x="160" y="648" text-anchor="middle" class="small">DB host, name and credentials</text>
+
+  <rect x="325" y="540" width="250" height="125" class="box gray"/>
+  <text x="450" y="575" text-anchor="middle" class="label">S3 Product Images</text>
+  <text x="450" y="602" text-anchor="middle" class="small">Private · versioned · encrypted</text>
+  <text x="450" y="625" text-anchor="middle" class="small">Inventory · lifecycle · presigned URLs</text>
+  <text x="450" y="648" text-anchor="middle" class="small">Separate quarantine bucket</text>
+
+  <rect x="615" y="540" width="250" height="125" class="box orange"/>
+  <text x="740" y="575" text-anchor="middle" class="label">Storage Processing</text>
+  <text x="740" y="602" text-anchor="middle" class="small">Regional image Lambda · Pillow</text>
+  <text x="740" y="625" text-anchor="middle" class="small">Pattern malware scanner</text>
+  <text x="740" y="648" text-anchor="middle" class="small">Not genuine ClamAV / current DB</text>
+
+  <rect x="905" y="540" width="250" height="125" class="box blue"/>
+  <text x="1030" y="575" text-anchor="middle" class="label">CloudFront</text>
+  <text x="1030" y="602" text-anchor="middle" class="small">E23TTXI4T59SLF · OAC</text>
+  <text x="1030" y="625" text-anchor="middle" class="small">Signed URL key group</text>
+  <text x="1030" y="648" text-anchor="middle" class="small">HSTS · viewer functions</text>
+
+  <rect x="1195" y="540" width="170" height="125" class="box gray"/>
+  <text x="1280" y="575" text-anchor="middle" class="label">DNS / Domain</text>
+  <text x="1280" y="602" text-anchor="middle" class="small">Route 53</text>
+  <text x="1280" y="625" text-anchor="middle" class="small">PENDING domain</text>
+  <text x="1280" y="648" text-anchor="middle" class="small">ACM / HTTPS pending</text>
+
+  <path d="M897 455V520H160V540" class="arrow"/><path d="M897 455V520H450V540" class="arrow"/>
+  <path d="M575 602H615" class="arrow"/><path d="M865 602H905" class="arrow"/>
+  <path d="M1030 540V490H1280V540" class="dash"/>
+
+  <rect x="35" y="705" width="330" height="120" class="box green"/>
+  <text x="200" y="740" text-anchor="middle" class="label">Build and Deployment</text>
+  <text x="200" y="767" text-anchor="middle" class="small">ECR immutable repository</text>
+  <text x="200" y="790" text-anchor="middle" class="small">CodeBuild · ECS task definitions</text>
+  <text x="200" y="813" text-anchor="middle" class="small">Native ECS rolling / blue-green rollout</text>
+
+  <rect x="405" y="705" width="330" height="120" class="box orange"/>
+  <text x="570" y="740" text-anchor="middle" class="label">CodePipeline</text>
+  <text x="570" y="767" text-anchor="middle" class="small">PARTIAL — GitHub connection configured</text>
+  <text x="570" y="790" text-anchor="middle" class="small">PENDING GitHub OAuth authorization</text>
+  <text x="570" y="813" text-anchor="middle" class="small">No claim of automatic CI/CD</text>
+
+  <rect x="775" y="705" width="590" height="120" class="box gray"/>
+  <text x="800" y="740" class="label">Status Legend</text>
+  <rect x="800" y="755" width="24" height="24" rx="6" fill="#22a06b"/><text x="832" y="773" class="small">PASS — verified</text>
+  <rect x="960" y="755" width="24" height="24" rx="6" fill="#f5a623"/><text x="992" y="773" class="small">PARTIAL — constrained or incomplete</text>
+  <rect x="1190" y="755" width="24" height="24" rx="6" fill="#de350b"/><text x="1222" y="773" class="small">PENDING — external blocker</text>
+  <text x="800" y="806" class="small">Solid arrows: live request, deployment or storage flow · Dashed arrow: pending DNS/HTTPS integration</text>
+</svg>

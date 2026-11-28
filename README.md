@@ -52,107 +52,15 @@ The successful page-response checks do not establish that a real user authentica
 
 The architecture below represents the reported deployed design. The MySQL database fulfils the dedicated secure-RDS workstream; the official EverShop application uses PostgreSQL because that is the database supported by the deployed EverShop version.
 
-```mermaid
-flowchart TB
-    Customer["Customer browser"]
-
-    subgraph Region["AWS Region: ap-south-1 (Mumbai)"]
-      subgraph VPC["Existing VPC 10.20.0.0/16"]
-        WAF["Regional AWS WAFv2"]
-        ALB["Application Load Balancer"]
-        Rule["ALB listener / target-group routing"]
-        subgraph AppAZ["Private application subnets — two AZs"]
-          ASG["EC2 Auto Scaling Group"]
-          ECS["ECS cluster on EC2"]
-          App["EverShop v2.4.0 container"]
-          ASG --> ECS --> App
-        end
-        subgraph DBSubnets["Isolated database subnets"]
-          PG[("PostgreSQL 15.17<br/>EverShop database")]
-          MySQL[("MySQL 8.4.13<br/>Secure-RDS assignment")]
-        end
-        Secrets["Secrets Manager"]
-        WAF --> ALB --> Rule --> App
-        App -->|"TLS / application data"| PG
-        Secrets -. "runtime credentials" .-> App
-        Secrets -. "rotated master credential" .-> MySQL
-      end
-
-      Images[("Private S3 product-image bucket")]
-      Quarantine[("Private S3 quarantine bucket")]
-      Scanner["Pattern-based malware scanner"]
-      Processor["Regional Lambda image processor<br/>Pillow / WebP"]
-      Build["CodeBuild"]
-      ECR[("Immutable ECR repository")]
-      Maintenance[("S3 maintenance site")]
-      Build -->|"image push"| ECR
-      ECR -->|"task image"| App
-      Images --> Scanner
-      Scanner -->|"flagged test objects"| Quarantine
-      Images --> Processor
-      Images -->|"private origin / OAC"| CF
-    end
-
-    CF["CloudFront distribution<br/>OAC + signed URLs + Functions"]
-    Customer -->|"HTTP storefront"| WAF
-    CF -->|"HTTPS product assets"| Customer
-    BuildSource["Versioned source archive"]
-    BuildSource --> Build
-    Maintenance -. "maintenance content" .-> Customer
-```
+![EverShop AWS Platform Architecture](docs/assets/evershop-aws-architecture.svg)
 
 ### Request and deployment paths
 
 **EverShop application traffic**
 
-```mermaid
-sequenceDiagram
-    participant U as Customer
-    participant W as Regional WAF
-    participant L as ALB
-    participant T as ECS target group
-    participant E as EverShop container
-    participant P as PostgreSQL
-
-    U->>W: HTTP request
-    W->>L: Allowed request
-    L->>T: Forward to active target group
-    T->>E: Dynamic host port
-    E->>P: TLS database query
-    P-->>E: Result
-    E-->>U: HTML / application response
-```
-
 **Container release path**
 
-```mermaid
-flowchart LR
-    Source["Source archive / build input"] --> CB["CodeBuild"]
-    CB --> Image["Docker image<br/>commit-SHA tag"]
-    Image --> Registry["ECR<br/>immutable tags + scan-on-push"]
-    Registry --> TaskDef["ECS task definition"]
-    TaskDef --> Green["Green target group"]
-    Green --> Health{"ALB health checks"}
-    Health -->|"healthy"| Shift["Shift production traffic"]
-    Health -->|"unhealthy"| Rollback["Keep previous revision / rollback"]
-    Shift --> Live["EverShop service"]
-    Trigger["Build invocation"] --> CB
-```
-
 **Private product-image path**
-
-```mermaid
-flowchart LR
-    Admin["Store / admin upload"] -->|"presigned PUT"| S3[("Private S3 images")]
-    S3 --> Scan["Pattern-based scanner"]
-    Scan -->|"flagged"| Q[("Quarantine bucket")]
-    S3 --> OAC["CloudFront OAC"]
-    OAC --> CF["CloudFront + viewer Functions"]
-    CF --> Browser["Customer browser"]
-    Browser --> Optimizer["EverShop /images optimizer"]
-    Optimizer --> Browser
-    Lambda["Regional Pillow WebP processor"] -.-> S3
-```
 
 ---
 
