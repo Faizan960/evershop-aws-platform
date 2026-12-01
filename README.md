@@ -1,27 +1,36 @@
 # Evershop AWS Platform — Six-Task AWS Deployment Lab
 
+> [!IMPORTANT]
+> **Deployment shutdown — 2 December 2026**
+>
+> The AWS-hosted EverShop lab has been shut down to avoid ongoing infrastructure charges. The project-specific application workloads and major billable services were stopped or deleted as part of the shutdown.
+>
+> The AWS account is currently on the **PAID / ACTIVE** plan with **USD 0.00 remaining Free Tier credits** (last checked 2 December 2026). An AWS account-closure request has been submitted; **closure is pending AWS confirmation and is not yet marked complete**.
+>
+> The storefront and CloudFront URLs documented below are retired and should be considered unavailable. This repository is retained as a historical implementation record. Architecture, resource inventories, and test results describe the environment during the deployment, not a currently running system.
+
 A Terraform-based AWS e-commerce deployment lab using the official **EverShop v2.4.0** application. The environment was deployed in **AWS Mumbai (ap-south-1)** and tested against the six infrastructure workstreams in the project brief.
 
-> **Deployment snapshot:** 28 November 2026  
-> **Account plan:** AWS Free Account Plan (FREE / ACTIVE at the last check)  
+> **Original deployment snapshot:** 28 November 2026  
+> **Account plan at shutdown:** AWS Paid Plan (PAID / ACTIVE; USD 0.00 remaining Free Tier credits at the last check)  
 > **Application:** EverShop v2.4.0 + PostgreSQL 15.17  
-> **Infrastructure:** VPC, RDS, ECS on EC2, ALB, ECR, S3, Lambda, WAFv2, CloudFront and Auto Scaling
+> **Original infrastructure:** VPC, RDS, ECS on EC2, ALB, ECR, S3, Lambda, WAFv2, CloudFront and Auto Scaling
 >
-> **Implementation status:** All six task workstreams have been implemented and demonstrated at the deployed lab scope, using Free Account Plan-compatible alternatives where required.
+> **Historical implementation status:** All six task workstreams were implemented and demonstrated at the deployed lab scope. The AWS deployment has since been shut down.
 
 ## Deployment snapshot and source control
 
-This README documents the deployed AWS lab and its six implementation workstreams. The AWS environment and the GitHub source branch are separate states: reconcile and push the local **agent/evershop-six-task-implementation** branch before expecting a fresh clone of **main** to reproduce every deployed resource and application change. Review Terraform plans before applying them to the live backend.
+This README documents the former AWS lab and its six implementation workstreams. The AWS environment has been shut down; the GitHub repository remains as the source and historical record. The AWS environment and GitHub source branch are separate states: reconcile and push the local **agent/evershop-six-task-implementation** branch before expecting a fresh clone of **main** to reproduce every historical resource and application change. Do not apply Terraform or recreate infrastructure while the AWS account-closure request is pending.
 
-## Live application
+## Former live endpoints (retired)
 
-**EverShop storefront (Application Load Balancer):**
+**Former EverShop storefront endpoint (Application Load Balancer; retired):**
 
 [http://evershop-aws-platform-alb-821143649.ap-south-1.elb.amazonaws.com/](http://evershop-aws-platform-alb-821143649.ap-south-1.elb.amazonaws.com/)
 
 This is the ALB's **HTTP** endpoint. A custom domain, Route 53 failover and an ALB ACM certificate were not configured in the reported deployment.
 
-**Product-image CloudFront distribution:**
+**Former product-image CloudFront distribution (retired):**
 
 [https://d2jgr77l1nhmsi.cloudfront.net](https://d2jgr77l1nhmsi.cloudfront.net)
 
@@ -66,7 +75,7 @@ The architecture below represents the reported deployed design. The MySQL databa
 
 ## Six-task implementation summary
 
-All six workstreams have been implemented and exercised at the deployed lab scope. The architecture uses the services and deployment approaches available to this AWS Free Account Plan environment.
+All six workstreams were implemented and exercised at the deployed lab scope before shutdown. The architecture used the services and deployment approaches available to the account at that time.
 
 | Task | Delivered implementation |
 |---|---|
@@ -211,7 +220,7 @@ CloudFront cache behaviour was exercised with an initial MISS followed by HIT re
 
 ---
 
-## Key AWS resources
+## Historical AWS resources (at deployment time)
 
 | Component | Resource |
 |---|---|
@@ -233,44 +242,32 @@ CloudFront cache behaviour was exercised with an initial MISS followed by HIT re
 | Regional WAF | evershop-aws-platform-alb-waf |
 | CloudFront distribution | E23TTXI4T59SLF |
 
-The Terraform state was reported to contain 108 entries during the final infrastructure audit. That count is a state-entry count, not a guarantee that every entry is a separately billable AWS resource.
+The Terraform state was reported to contain 108 entries during the final infrastructure audit. That count is a state-entry count, not a guarantee that every entry is a separately billable AWS resource. The entries below are historical identifiers and must not be interpreted as evidence that those resources are still present.
 
 ---
 
-## Free Account Plan and cost controls
+## Shutdown, billing status and account closure
 
-The last user-provided aws freetier get-account-plan-state response reported:
+The EverShop AWS deployment was shut down on **2 December 2026** after the project evaluation to avoid continued infrastructure charges. The project-specific running workloads and major billable services were stopped or deleted. This included the ECS cluster and service, Auto Scaling Group and application EC2 instance, Application Load Balancer and target groups, both RDS databases, regional WAF resources, CloudFront distribution, ECR repository, CodeBuild project, Lambda functions, project application S3 buckets, and related CloudWatch log groups.
+
+The Terraform state bucket was intentionally not removed during the initial resource teardown. The AWS account-closure request has since been submitted through the AWS Console.
+
+### AWS account status at shutdown
 
 | Field | Last confirmed value |
 |---|---|
-| Plan type | FREE |
+| Account ID | 861754177663 |
+| Account plan | PAID |
 | Plan status | ACTIVE |
-| Remaining credits | **USD 179.99994** |
-| Expiration | 2027-05-22T04:00:48.159Z |
+| Remaining Free Tier credits | USD 0.00 |
+| Account closure request | Submitted; AWS confirmation pending |
+| Organization | o-ukrr4sgglh (one account: this account) |
 
-Check the current balance before additional deployment work:
+The Free-to-Paid plan transition was recorded on 1 December 2026. CloudTrail recorded a root-user `CreateOrganization` event at **2026-12-01 17:18 UTC**. The account plan API subsequently returned `PAID`, `ACTIVE`, and zero remaining credits. Creating an organization is a documented Free-to-Paid transition trigger, but the event record alone does not prove the user's intent.
 
-```powershell
-aws freetier get-account-plan-state --profile evershop-terraform --region us-east-1 --output json
-```
+**Closure is not yet confirmed.** The account should be considered open until AWS sends the closure confirmation. Charges incurred before closure may still appear on a final bill. This README does not claim that the AWS account is already closed or that no final charges can occur.
 
-A prior gross list-price estimate for the continuously running environment was approximately **USD 146.18/month** before credit coverage, usage variation and data-transfer/LCU charges. This is an estimate, not measured credit burn. Cost Explorer's reported USD 0.00 is not proof that running services have no cost.
-
-Recurring cost drivers include the NAT Gateway and public IPv4, both RDS instances, ALB, one On-Demand EC2 instance, WAF, storage, logs and data transfer. Monitor the account-plan credit balance and billing console. Stop or scale down lab resources only after considering the effect on the live storefront and acceptance tests.
-
-### Account-plan and service limitations encountered
-
-The implementation reports recorded these limitations or service errors in this account/sprint:
-
-- Multi-AZ RDS was not used; both databases are Single-AZ.
-- CodeDeploy returned SubscriptionRequiredException; native ECS deployment was used.
-- S3 Object Lambda was not used; regional Lambda image processing was substituted.
-- Lambda@Edge was not used; CloudFront Functions and regional Lambda were substituted.
-- AWS Fault Injection Service was not used; controlled manual resilience tests were performed.
-- Cross-region CloudFront ACM/WAF configuration was not completed.
-- t3.medium/t3a.medium launch attempts returned InvalidParameterCombination; the deployed capacity used c7i-flex.large and m7i-flex.large.
-
-These are recorded implementation constraints, not a general statement that every AWS Free Plan account has identical service eligibility.
+The original monthly cost estimate and Free Account Plan credit figures are no longer current and have been removed from this operational section. Do not use historical cost estimates as a statement of current AWS billing.
 
 ---
 
@@ -290,17 +287,13 @@ The repository began as an infrastructure starter and execution playbook. The de
 | docs/SAFETY-AND-COST.md | Cost and safety guidance |
 | tests/ACCEPTANCE-CHECKLIST.md | Acceptance evidence checklist |
 
-## Safe operating rules
+## Shutdown notes
 
-1. Keep the AWS account on the existing Free Account Plan unless the account owner explicitly chooses otherwise.
-2. Never run terraform destroy against the shared environment.
-3. Inspect Terraform plans for replacement and deletion actions before applying.
-4. Never commit .env, credentials, database passwords, private keys, Terraform state or plan files.
-5. Keep databases private and use Secrets Manager references rather than plaintext secrets in task definitions.
-6. Do not disable WAF, S3 Block Public Access, OAC or TLS enforcement to make a test pass.
-7. Use immutable ECR image tags and retain a known-good task definition for rollback.
-8. Test checkout UI without placing a real order or charging a payment method.
-9. Re-run live AWS state checks before describing the environment as healthy or production-ready.
+1. The AWS account-closure request is pending. Do not run `terraform apply`, redeploy the application, or recreate AWS resources in this account.
+2. Treat the architecture, resource identifiers, endpoint URLs, and acceptance results in this README as historical deployment documentation.
+3. Do not assume the AWS account is closed until AWS sends its closure confirmation.
+4. Any final AWS invoice may include usage accrued before account closure.
+5. Never commit `.env` files, credentials, database passwords, private keys, Terraform state, or plan files.
 
 ## Original project execution guide
 
@@ -308,4 +301,4 @@ For the original step-by-step scaffold workflow, see the [Complete execution pla
 
 ---
 
-**Status summary:** All six AWS task workstreams have been implemented and demonstrated in the deployed lab scope: secure database infrastructure, a populated EverShop storefront on ECS, private product-image storage and processing, mixed Auto Scaling with resilience tests, Regional WAF protection, and CloudFront OAC/signed asset delivery. Account-compatible service alternatives were used where applicable. The report describes the actual deployed architecture and tested behaviours.
+**Historical status summary:** All six AWS task workstreams were implemented and demonstrated before shutdown: secure database infrastructure, a populated EverShop storefront on ECS, private product-image storage and processing, mixed Auto Scaling with resilience tests, Regional WAF protection, and CloudFront OAC/signed asset delivery. The AWS deployment was shut down on 2 December 2026 to avoid ongoing infrastructure charges. The AWS account-closure request has been submitted and is awaiting confirmation. This README is an archive of the implementation and test evidence, not a description of currently running AWS services.
